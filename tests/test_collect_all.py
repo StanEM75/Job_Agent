@@ -151,3 +151,12 @@ def test_parse_row_handles_nan_and_missing():
     p = parse_row({"title": "DS", "company": nan, "location": None, "job_url": "https://x/1",
                    "min_amount": nan, "max_amount": nan, "site": "indeed"})
     assert p.company == "" and p.location == "" and p.salary == "" and p.source == "jobspy:indeed"
+
+
+def test_malformed_source_does_not_abort_other_sources():
+    adz = lambda r: httpx.Response(200, json={"results": [adzuna_result(1)]})
+    ft = lambda r: httpx.Response(200, json=["unexpected response"])
+    with router(adzuna=adz, ft_search=ft) as client:
+        result = collect_all(criteria(), client=client, today=TODAY, extra_kwargs=EXTRA)
+    assert result.sources["france_travail"] == "error: Invalid source response."
+    assert result.sources["adzuna"] == "ok" and len(result.postings) == 1

@@ -1,4 +1,4 @@
-"""Build the six specialist agents for the Job Search Swarm.
+"""Build the five specialist agents for the Job Search Swarm.
 
 OpenAI agents are instantiated locally; no API call or ID file is needed.
 The Anthropic provisioning path is retained until its live backend is migrated.
@@ -53,33 +53,6 @@ COMMON_RULES = """\
 """
 
 SPECIALISTS = [
-    {
-        "key": "scout",
-        "name": "Scout",
-        "tier": FAST,
-        "system": COMMON_RULES + """
-# Role: Scout (collection)
-
-You turn raw job postings into a clean, deduplicated list.
-
-Inputs:
-- The user's search criteria (roles, locations, contract types, max age in days).
-- Raw postings collected by the runner from approved sources (France Travail,
-  Adzuna, RSS, targeted career pages).
-
-What to do:
-1. Normalize each posting to: id, title, company, location, url, date_posted,
-   description, source.
-2. Remove exact and near-exact duplicates (same company, title and location).
-3. Drop postings older than the max age given in the criteria.
-4. You may fetch a career page URL the user listed to complete a posting.
-   Never log in anywhere, never use credentials, never scrape LinkedIn or
-   Indeed yourself: those sources are handled only by the runner, and only if
-   the user enabled them.
-
-Output: {"postings": [...], "dropped": [{"id": "", "reason": ""}]}
-""",
-    },
     {
         "key": "evaluator",
         "name": "Evaluator",
@@ -233,13 +206,7 @@ def build_specialists() -> dict[str, Agent]:
         instructions = spec["system"]
         tools = []
 
-        if key == "scout":
-            # Collection stays in the approved local collectors.
-            instructions = instructions.replace(
-                "4. You may fetch a career page URL the user listed to complete a posting.",
-                "4. Use only the raw postings supplied by the runner. Do not fetch pages.",
-            )
-        elif key == "investigator":
+        if key == "investigator":
             instructions = instructions.replace("web search and web fetch", "web search")
             instructions += (
                 "\nSearch only for public employer information. Never include candidate "

@@ -192,6 +192,14 @@ with tab_search:
                     pipe.search()
             except (PipelineError, PIIDetected, BackendError, VaultError) as exc:
                 st.error(str(exc))
+        if pipe.collection_sources:
+            with st.expander("Collection report", expanded=True):
+                for source, status in pipe.collection_sources.items():
+                    st.write(f"{source}: {status}")
+                if any(status != "ok" for status in pipe.collection_sources.values()):
+                    st.warning("Some sources could not be collected. Results may be incomplete.")
+                if not pipe.postings:
+                    st.info("No postings collected.")
         if pipe.digest:
             st.subheader("Selected offers")
             for d in pipe.digest:

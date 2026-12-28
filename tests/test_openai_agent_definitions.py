@@ -9,7 +9,7 @@ from agents import WebSearchTool
 import create_coordinator
 import create_specialists
 
-KEYS = {"scout", "evaluator", "sorter", "investigator", "writer", "critic"}
+KEYS = {"evaluator", "sorter", "investigator", "writer", "critic"}
 
 
 def test_specialists_build_without_api_key(monkeypatch):
@@ -34,7 +34,7 @@ def test_only_investigator_can_access_web():
             assert isinstance(agent.tools[0], WebSearchTool)
         else:
             assert agent.tools == []
-    assert "Do not fetch pages" in agents["scout"].instructions
+    assert "scout" not in agents
 
 
 def test_skills_are_loaded_from_repository(monkeypatch, tmp_path):
@@ -57,14 +57,14 @@ def test_models_are_configurable(monkeypatch):
     monkeypatch.setenv("OPENAI_MODEL_BALANCED", "balanced-test")
     monkeypatch.setenv("OPENAI_MODEL_STRONG", "strong-test")
     agents = create_specialists.build_specialists()
-    assert agents["scout"].model == agents["sorter"].model == "fast-test"
+    assert agents["sorter"].model == "fast-test"
     for key in ("evaluator", "investigator", "writer"):
         assert agents[key].model == "balanced-test"
     assert agents["critic"].model == "strong-test"
     assert create_coordinator.build_coordinator().model == "strong-test"
 
 
-def test_coordinator_has_six_specialists_as_tools():
+def test_coordinator_has_five_specialists_as_tools():
     coordinator = create_coordinator.build_coordinator()
     assert {tool.name for tool in coordinator.tools} == KEYS
     assert len(coordinator.tools) == len(KEYS)
@@ -76,7 +76,6 @@ def test_coordinator_has_six_specialists_as_tools():
 @pytest.mark.parametrize(
     ("phase", "keys"),
     [
-        ("collect", {"scout"}),
         ("evaluate", {"evaluator"}),
         ("sort", {"sorter"}),
         ("investigate", {"investigator"}),
@@ -89,9 +88,10 @@ def test_coordinator_phase_has_only_allowed_tools(phase, keys):
     assert {tool.name for tool in coordinator.tools} == keys
 
 
-def test_unknown_phase_fails_closed():
+@pytest.mark.parametrize("phase", ["send", "collect"])
+def test_unknown_phase_fails_closed(phase):
     with pytest.raises(ValueError, match="Unknown coordinator phase"):
-        create_coordinator.build_coordinator(phase="send")
+        create_coordinator.build_coordinator(phase=phase)
 
 
 @pytest.mark.parametrize("module", [create_specialists, create_coordinator])

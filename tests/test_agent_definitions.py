@@ -8,10 +8,10 @@ import create_specialists
 from tools import upload_skills
 
 ROOT = Path(__file__).resolve().parents[1]
-KEYS = {"scout", "evaluator", "sorter", "investigator", "writer", "critic"}
+KEYS = {"evaluator", "sorter", "investigator", "writer", "critic"}
 
 
-def test_six_specialists_with_expected_keys():
+def test_five_specialists_with_expected_keys():
     keys = [s["key"] for s in create_specialists.SPECIALISTS]
     assert set(keys) == KEYS and len(keys) == len(set(keys))
 
@@ -44,7 +44,7 @@ def test_all_skills_are_mapped():
 def test_coordinator_forbids_sending_and_runs_one_phase_at_a_time():
     s = create_coordinator.COORDINATOR_SYSTEM
     assert "never send" in s.lower() and "STOP" in s
-    for phase in ("collect", "evaluate", "sort", "investigate", "write", "critique"):
+    for phase in ("evaluate", "sort", "investigate", "write", "critique"):
         assert f"`{phase}`" in s
 
 

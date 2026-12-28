@@ -1,6 +1,6 @@
 # Job Search Swarm
 
-A coordinator agent plus six specialist sub-agents (Scout, Evaluator, Sorter, Investigator, Writer, Critic) with agent definitions for the OpenAI Agents SDK and Claude Managed Agents. It finds job postings, scores them against your CV, researches the employers and prepares application files. **You review, choose and send them yourself: the tool never sends anything.**
+A coordinator agent plus five specialist sub-agents (Evaluator, Sorter, Investigator, Writer, Critic) with agent definitions for the OpenAI Agents SDK and Claude Managed Agents. Python collectors find job postings; the agents score them against your CV, researches the employers and prepares application files. **You review, choose and send them yourself: the tool never sends anything.**
 
 ## Status
 
@@ -18,7 +18,7 @@ One phase per step, with the human decisions enforced **in code**, not in prompt
 
 1. **Criteria**: you define the search.
 2. **CV**: you give explicit consent; the CV is stored encrypted locally (AES-256-GCM, key in the OS keychain); your identity (name, email, phone, address, profile links) is replaced by placeholders; you validate the anonymized master CV.
-3. **Search**: collect, score (the Evaluator rates, code computes totals), hard filters in code (threshold, dealbreakers, excluded employers), Sorter ranks, top N.
+3. **Search**: collect deterministically in Python, score (the Evaluator rates, code computes totals), hard filters in code (threshold, dealbreakers, excluded employers), Sorter ranks, top N.
 4. **Applications**: company brief, three CV versions (A/B/C) with a before/after table, a Critic check. The app shows the risks first, then the change tables; you must confirm you read them, and a version with a blocking issue needs an explicit override.
 5. **Tracking**: `suivi.csv` with the follow-up date at D+7.
 
@@ -33,6 +33,37 @@ uv run streamlit run app/streamlit_app.py
 
 Open http://localhost:8501, pick **Demo**, load the sample CV. The first CV analysis creates a key named `job-search-swarm` in your OS keychain.
 
+## Collect job postings without AI
+
+Collection runs the same Python code as the app and needs neither a CV nor an
+OpenAI/Anthropic API key. Save your criteria in the app, fill in the relevant
+job API credentials in your local environment, then run:
+
+```bash
+uv run python -m tools.collectors.collect
+```
+
+The script writes JSON to stdout with normalized `postings`, deduplication/age
+filter `dropped` reasons and per-source `sources` statuses. Redirect it to an
+ignored local file if desired (e.g. `outputs/postings.json`, after creating the
+directory). Exit codes: 0 = all attempted sources succeeded; 1 = partial result;
+2 = invalid criteria or no source succeeded. No LLM is called.
+
+Existing sources (no new providers added):
+
+| Source | Configuration |
+| --- | --- |
+| France Travail | France; API client ID and secret |
+| Adzuna | France endpoint; API app ID and key |
+| RSS/Atom | Optional; supply explicit feed URLs with repeatable `--rss-url` flags |
+| Career pages | Optional; supply explicit job page URLs with repeatable `--career-url` flags; JSON-LD only |
+| LinkedIn and Indeed via JobSpy | Disabled by default; needs explicit user opt-in in saved criteria and the optional dependency |
+
+There are no predefined RSS feeds or career-page URLs. Those flags are currently
+available in the standalone script. France-specific sources and defaults do
+not cover a Canadian job search yet. Each source retains its existing query
+limits, rate-limit handling and credential checks. Live APIs remain untested.
+
 ## Live mode
 
 ### OpenAI Live mode
@@ -45,7 +76,7 @@ Open http://localhost:8501, pick **Demo**, load the sample CV. The first CV anal
 No cloud agent provisioning or ID files are required. The coordinator handles
 evaluation, sorting, employer research and writing through phase-specific tools;
 Python runs the Critic/Writer review loop, with at most three reviews per version
-and two revision rounds. Local collectors still handle job collection.
+and two revision rounds. Local collectors handle job collection; no Scout agent is used.
 
 The OpenAI backend checks payloads and model inputs (including nested tool calls)
 for identifiers, disables SDK tracing and requests non-stored model responses.
@@ -73,7 +104,8 @@ These commands make no model calls. Model overrides are in `.env.example`
    uv run python create_coordinator.py --provider anthropic
    uv run python tools/setup_environment.py
    ```
-3. Start the app and choose **Live (Anthropic)**.
+3. Start the app and choose **Live (Anthropic)**. Existing legacy cloud agents
+   should be reprovisioned with the updated five-specialist roster before use.
 
 Model IDs in `create_specialists.py` / `create_coordinator.py` should be checked against your workspace.
 
