@@ -155,3 +155,9 @@ def collect_france_travail(
                 if response.status_code != 206 and len(offers) < PAGE_SIZE:
                     break
     return postings
+
+
+if __name__ == "__main__":
+    from tools.collectors.collect import main
+
+    raise SystemExit(main(default_source="france_travail"))

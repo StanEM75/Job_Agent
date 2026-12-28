@@ -43,11 +43,39 @@ job API credentials in your local environment, then run:
 uv run python -m tools.collectors.collect
 ```
 
-The script writes JSON to stdout with normalized `postings`, deduplication/age
-filter `dropped` reasons and per-source `sources` statuses. Redirect it to an
-ignored local file if desired (e.g. `outputs/postings.json`, after creating the
-directory). Exit codes: 0 = all attempted sources succeeded; 1 = partial result;
-2 = invalid criteria or no source succeeded. No LLM is called.
+The script writes consolidated JSON to stdout with normalized `postings`,
+deduplication/age filter `dropped` reasons and per-source `sources` statuses.
+To save individual JSON reports and the consolidated result in a git-ignored
+directory, run:
+
+```bash
+uv run python -m tools.collectors.collect --output-dir outputs/collectors
+```
+
+With the default two sources, this writes `adzuna.json`, `france_travail.json`
+and `postings.json`. Every attempted source produces a report, even when
+skipped, rate-limited or failing. Each source report uses the same JSON schema
+(`source`, `status`, `postings`) and contains normalized postings before global
+deduplication and age filtering. An unsuccessful source has an empty list.
+The combined report records this run only; files from sources not attempted
+are not updated. Use a fresh output directory to keep runs separate.
+
+Each collector can also run independently, for example:
+
+```bash
+uv run python -m tools.collectors.adzuna --output-dir outputs/collectors
+uv run python -m tools.collectors.france_travail --output-dir outputs/collectors
+```
+
+The other modules are `rss`, `career_pages` and `jobspy_module`. Equivalently,
+use `python -m tools.collectors.collect --source adzuna` with `uv run`.
+Single-source runs emit only the selected source's JSON on stdout and write
+only its corresponding file when `--output-dir` is set. No source is queried
+twice. The internal Python API keeps typed postings for the application; it
+does not create files unless the CLI export is requested.
+
+Exit codes: 0 = all attempted sources succeeded; 1 = partial result;
+2 = invalid criteria, export error or no source succeeded. No LLM is called.
 
 Existing sources (no new providers added):
 

@@ -113,3 +113,9 @@ def collect_adzuna(
                 if len(results) < PAGE_SIZE:
                     break
     return postings
+
+
+if __name__ == "__main__":
+    from tools.collectors.collect import main
+
+    raise SystemExit(main(default_source="adzuna"))
