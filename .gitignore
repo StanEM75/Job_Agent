@@ -5,7 +5,6 @@ suivi.csv
 outputs/
 .env
 .env.*
-!.env.example
 .specialist_ids.json
 .coordinator_id
 .environment_id
@@ -13,6 +12,7 @@ outputs/
 .last_session_id
 
 # Python
+/requirements.txt
 .venv/
 __pycache__/
 .pytest_cache/
