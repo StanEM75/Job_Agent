@@ -85,3 +85,15 @@ def test_delete_all_data(at, tmp_path):
     next(b for b in at.button if b.label == "Delete all my data").click().run()
     assert vault_mod.Vault(tmp_path / ".vault", key_provider=key).list() == []
     assert not (tmp_path / "criteria.json").exists()
+
+
+def test_switch_to_openai_resets_old_demo_pipeline(at, monkeypatch):
+    go_to_validated_cv(at)
+    button(at, "search_go").click().run()
+    assert at.session_state["pipe"].digest
+    next(r for r in at.radio if r.label == "Mode").set_value("Live (OpenAI)").run()
+    assert at.session_state["pipe"] is None
+    assert at.session_state["anonymized"] is None
+    assert not at.session_state["deliverables"]
+    assert not at.checkbox(key="cv_consent").value
+    assert not at.exception

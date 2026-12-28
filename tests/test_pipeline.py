@@ -199,3 +199,43 @@ def test_pipeline_has_no_sending_capability():
 
     src = inspect.getsource(p) + inspect.getsource(b)
     assert not any(w in src for w in ("smtplib", "sendmail", "send_email", "click"))
+
+
+def test_prepare_refuses_filtered_offer(ready):
+    ready.search()
+    with pytest.raises(PipelineError, match="Select an offer"):
+        ready.prepare("demo:3")
+
+
+def test_revoked_consent_blocks_before_backend(ready):
+    ready.vault.record_consent("cv_parsing", granted=False)
+    with pytest.raises(ConsentRequired):
+        ready.search()
+
+
+def test_critic_output_with_identity_is_blocked(ready):
+    from tools.pii_check import PIIDetected
+
+    class Leaking(FakeBackend):
+        def critique(self, master_cv, posting, application):
+            out = super().critique(master_cv, posting, application)
+            out["critic"]["A"]["doubts_for_user"] = ["Jane Doe"]
+            return out
+
+    ready.backend = Leaking()
+    ready.search()
+    with pytest.raises(PIIDetected):
+        ready.prepare("demo:1")
+    assert not ready.applications
+
+
+def test_missing_critic_review_blocks_application(ready):
+    class MissingReview(FakeBackend):
+        def critique(self, master_cv, posting, application):
+            return {"application": application, "critic": {}}
+
+    ready.backend = MissingReview()
+    ready.search()
+    with pytest.raises(PipelineError, match="Critic review"):
+        ready.prepare("demo:1")
+    assert not ready.applications

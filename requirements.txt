@@ -1,6 +1,6 @@
 # Mirror of pyproject.toml for pip users. With uv: `uv sync`.
 anthropic>=2.20.0
-openai-agents
+openai-agents>=0.30.0
 cryptography>=51.0.1
 feedparser>=6.0.14
 httpx>=0.29.0

@@ -24,8 +24,8 @@ from tools.anonymizer import Anonymizer, save_mapping
 from tools.collectors.collect import collect_all
 from tools.config import Criteria
 from tools.pii_check import assert_no_pii
-from tools.review_gate import validate_choice
-from tools.selection import apply_hard_filters, top_n
+from tools.review_gate import LABELS, validate_choice
+from tools.selection import apply_hard_filters
 from tools.tracker import Tracker
 from tools.vault import ConsentRequired, Vault
 
@@ -71,6 +71,10 @@ class Pipeline:
             raise ConsentRequired("Explicit consent is required before the CV is parsed.")
         if not self.identity:
             raise PipelineError("Provide your name so it can be anonymized.")
+        self.master_cv_validated = False
+        self.master_cv_id = None
+        self._reset_search()
+        self.anonymizer = Anonymizer(self.identity)
         self.vault.record_consent(CONSENT_SCOPE)
         self.vault.put(raw_text.encode(), "cv")
         anonymized = self.anonymizer.anonymize(raw_text)  # fail closed
@@ -81,6 +85,8 @@ class Pipeline:
 
     @property
     def master_cv(self) -> str:
+        if not self.vault.has_consent(CONSENT_SCOPE):
+            raise ConsentRequired("Explicit CV consent is required.")
         if not self.master_cv_id:
             raise PipelineError("No master CV yet.")
         return self.vault.get(self.master_cv_id).decode()
@@ -101,9 +107,17 @@ class Pipeline:
         scrub = Anonymizer([])
         return {**p, "description": scrub.anonymize(p.get("description", ""))}
 
+    def _reset_search(self) -> None:
+        self.postings = {}
+        self.digest = []
+        self.eliminated = []
+        self.applications = {}
+
     def search(self, postings: list[dict] | None = None) -> list[dict]:
         if not self.master_cv_validated:
             raise PipelineError("Validate the master CV before scoring.")
+        master_cv = self.master_cv
+        self._reset_search()
         raw = postings if postings is not None else self.collector(self.criteria)
         self.postings = {p["id"]: self._sanitize_posting(p) for p in raw}
         if not self.postings:
@@ -111,14 +125,16 @@ class Pipeline:
             return []
 
         criteria = asdict(self.criteria)
-        self._guard([self.master_cv, criteria, list(self.postings.values())])
-        scored = self.backend.evaluate(self.master_cv, criteria, list(self.postings.values()))
+        self._guard([master_cv, criteria, list(self.postings.values())])
+        scored = self.backend.evaluate(master_cv, criteria, list(self.postings.values()))
+        self._guard(scored)
 
         passed, eliminated = apply_hard_filters(scored, self.postings, self.criteria)
         selected: list[dict] = []
         if passed:
             self._guard(passed)
             result = self.backend.sort(passed, self.criteria.max_dossiers)
+            self._guard(result)
             by_id = {x["offer_id"]: x for x in passed}
             notes = {s["id"]: s for s in result.get("selected", [])}
             order = sorted((i for i in notes if i in by_id), key=lambda i: notes[i].get("rank", 1e9))
@@ -139,16 +155,26 @@ class Pipeline:
 
     def prepare(self, offer_id: str) -> dict:
         """Company brief, three CV versions, critic check. Returns the application for review."""
-        if offer_id not in self.postings:
-            raise PipelineError("Unknown offer.")
+        if not self.master_cv_validated:
+            raise PipelineError("Validate the master CV before preparing an application.")
+        if offer_id not in self.postings or not any(d["offer_id"] == offer_id for d in self.digest):
+            raise PipelineError("Select an offer from the search results first.")
+        master_cv = self.master_cv
         posting, criteria = self.postings[offer_id], asdict(self.criteria)
 
         self._guard([posting])
         brief = self.backend.investigate([posting])[0]
-        self._guard([self.master_cv, posting, brief, criteria])
-        application = self.backend.write(self.master_cv, posting, brief, criteria)
+        self._guard([master_cv, posting, brief, criteria])
+        application = self.backend.write(master_cv, posting, brief, criteria)
         self._guard(application)
-        checked = self.backend.critique(self.master_cv, posting, application)
+        checked = self.backend.critique(master_cv, posting, application)
+        self._guard(checked)
+        reviews = checked.get("critic", {})
+        if not isinstance(reviews, dict) or set(reviews) != set(LABELS) or any(
+            not isinstance(reviews[label], dict) or reviews[label].get("verdict") not in
+            ("OK", "CORRECTIONS", "ESCALATE") for label in LABELS
+        ):
+            raise PipelineError("All three CV versions require a Critic review.")
         application = {**checked["application"], "critic": checked["critic"], "brief": brief}
         self.applications[offer_id] = application
 
@@ -159,6 +185,8 @@ class Pipeline:
 
     def choose(self, offer_id: str, label: str, *, confirmed: bool, override: bool = False) -> dict:
         """Apply the review gate, record the choice, return the texts for the user to send himself."""
+        if not self.vault.has_consent(CONSENT_SCOPE):
+            raise ConsentRequired("Explicit CV consent is required.")
         application = self.applications.get(offer_id)
         if not application:
             raise PipelineError("Prepare this offer first.")

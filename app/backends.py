@@ -4,7 +4,8 @@ Backends for the pipeline: how the specialist phases are executed.
 - FakeBackend: deterministic demo, no network, no API key. Clearly labelled
   DEMO. It exists so the app and its human decision points can be tried (and
   tested) without any cloud resource.
-- ManagedBackend: runs each phase on the coordinator agent through the
+- OpenAIBackend (app.openai_backend): runs local SDK agents, no IDs or sessions.
+- ManagedBackend: legacy Anthropic backend; runs each phase on the coordinator agent through the
   Managed Agents sessions API. NOT yet validated end to end against the live
   service: first real run needed, expect to adjust the result shapes.
 
@@ -152,7 +153,7 @@ class FakeBackend:
 # ------------------------------------------------------------------ live backend
 
 class ManagedBackend:
-    name = "LIVE"
+    name = "LIVE (ANTHROPIC)"
 
     def __init__(self, language: str = "English") -> None:
         from anthropic import Anthropic

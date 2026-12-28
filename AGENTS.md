@@ -2,7 +2,7 @@
 
 ## Project
 
-Job Search Swarm: a coordinator agent plus specialist sub-agents (Scout, Evaluator, Sorter, Investigator, Writer, Critic) with local OpenAI Agents SDK definitions and the existing Claude Managed Agents Live backend. It finds job postings, scores them and prepares application files that the user reviews and sends. The system never sends anything itself.
+Job Search Swarm: a coordinator agent plus specialist sub-agents (Scout, Evaluator, Sorter, Investigator, Writer, Critic) with the OpenAI Agents SDK Live backend and an optional legacy Claude Managed Agents backend. It finds job postings, scores them and prepares application files that the user reviews and sends. The system never sends anything itself.
 
 ## Language rule
 

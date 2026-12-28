@@ -10,7 +10,7 @@ A coordinator agent plus six specialist sub-agents (Scout, Evaluator, Sorter, In
 | Vault, consent, anonymizer, PII checks, selection rules, tracker, review gate | Implemented and tested                                                                 |
 | Collectors (France Travail, Adzuna, RSS, career pages, JobSpy)                | Implemented, tested against mocked responses only. **Never run against the live APIs** |
 | Agents and skills (definitions, upload scripts)                               | OpenAI definitions available locally; neither provider validated live                                         |
-| **Live mode** (real agents)                                                   | **Not validated.** First real run expected to need adjustments                         |
+| **Live mode** (real agents)                                                   | OpenAI connected and tested offline with mock models; **not validated against live APIs**                         |
 
 ## How it works
 
@@ -35,24 +35,33 @@ Open http://localhost:8501, pick **Demo**, load the sample CV. The first CV anal
 
 ## Live mode
 
-The OpenAI agent factories are implemented, but the existing Streamlit Live backend still uses Anthropic. Configuring an OpenAI key alone does not enable OpenAI Live mode.
+### OpenAI Live mode
 
-### OpenAI agent definitions (offline)
+1. Copy `.env.example` to `.env` and set `OPENAI_API_KEY` and the credentials
+   for the job collectors you use (France Travail, Adzuna).
+2. Run `uv sync` and `uv run streamlit run app/streamlit_app.py`.
+3. Select **Live (OpenAI)**, save criteria and explicitly validate the anonymized CV.
+
+No cloud agent provisioning or ID files are required. The coordinator handles
+evaluation, sorting, employer research and writing through phase-specific tools;
+Python runs the Critic/Writer review loop, with at most three reviews per version
+and two revision rounds. Local collectors still handle job collection.
+
+The OpenAI backend checks payloads and model inputs (including nested tool calls)
+for identifiers, disables SDK tracing and requests non-stored model responses.
+This is not a guarantee of zero provider retention: the PII detector is
+heuristic, and provider data policies still apply. The actual live API has not
+been tested; start with fictional data and a small search.
+
+For offline inspection of agent definitions, run:
 
 ```bash
 uv run python create_specialists.py
 uv run python create_coordinator.py
 ```
 
-These commands build and display local SDK agent definitions without model calls,
-cloud provisioning or ID files. The specialist skills are read from `skills/`
-at construction time; only Investigator has a web search tool. Model overrides
-are documented in `.env.example` (export them or load the environment before building).
-
-The future OpenAI runner must enforce the existing consent, PII and review
-gates, restrict tools to the current phase, enforce the Critic revision limit
-and disable sensitive tracing before running agents. No OpenAI Live run has
-been validated.
+These commands make no model calls. Model overrides are in `.env.example`
+(export them or load the environment before building).
 
 ### Existing Anthropic Live mode
 
@@ -64,7 +73,7 @@ been validated.
    uv run python create_coordinator.py --provider anthropic
    uv run python tools/setup_environment.py
    ```
-3. Start the app and choose **Live**.
+3. Start the app and choose **Live (Anthropic)**.
 
 Model IDs in `create_specialists.py` / `create_coordinator.py` should be checked against your workspace.
 
