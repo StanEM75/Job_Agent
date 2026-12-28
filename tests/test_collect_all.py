@@ -6,7 +6,7 @@ import pytest
 from tools.collectors.base import CollectorError, RateLimited, make_client
 from tools.collectors.collect import collect_all
 from tools.collectors.jobspy_module import MAX_QUERIES, RESULTS_PER_QUERY, collect_jobspy, parse_row
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 TODAY = date(2026, 12, 11)
 

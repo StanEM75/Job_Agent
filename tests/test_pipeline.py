@@ -2,10 +2,10 @@ import pytest
 
 from app.backends import DEMO_POSTINGS, SAMPLE_RAW_CV, FakeBackend
 from app.pipeline import Pipeline, PipelineError
-from tools.config import Criteria
-from tools.review_gate import ReviewError
-from tools.tracker import Tracker
-from tools.vault import ConsentRequired, Vault
+from tools.search.criteria import Criteria
+from tools.applications.review_gate import ReviewError
+from tools.applications.tracker import Tracker
+from tools.privacy.vault import ConsentRequired, Vault
 
 NAME = ["Jane Doe"]
 
@@ -127,7 +127,7 @@ def test_third_party_contacts_in_postings_are_redacted(ready):
 
 
 def test_payload_with_identity_is_blocked_before_leaving(ready):
-    from tools.pii_check import PIIDetected
+    from tools.privacy.pii_check import PIIDetected
 
     leaked = [{**DEMO_POSTINGS[0], "company": "Jane Doe Consulting"}]
     ready.collector = lambda c: leaked
@@ -214,7 +214,7 @@ def test_revoked_consent_blocks_before_backend(ready):
 
 
 def test_critic_output_with_identity_is_blocked(ready):
-    from tools.pii_check import PIIDetected
+    from tools.privacy.pii_check import PIIDetected
 
     class Leaking(FakeBackend):
         def critique(self, master_cv, posting, application):

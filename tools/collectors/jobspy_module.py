@@ -23,7 +23,7 @@ import time
 from typing import Callable
 
 from tools.collectors.base import CollectorError, Posting, RateLimited, Sleeper, clean_text, parse_date
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 MAX_QUERIES = 3
 RESULTS_PER_QUERY = 15

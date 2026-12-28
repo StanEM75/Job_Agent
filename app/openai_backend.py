@@ -14,9 +14,9 @@ from agents.run import CallModelData, ModelInputData
 from app.backends import BackendError
 from create_coordinator import build_coordinator
 from create_specialists import build_specialists
-from tools.pii_check import PIIDetected, assert_no_pii
-from tools.review_gate import LABELS
-from tools.selection import MAX_SCORES, total_score
+from tools.privacy.pii_check import PIIDetected, assert_no_pii
+from tools.applications.review_gate import LABELS
+from tools.search.selection import MAX_SCORES, total_score
 
 MAX_REVIEW_ROUNDS = 3
 EVALUATION_BATCH_SIZE = 8

@@ -33,7 +33,7 @@ from tools.collectors.base import (
     parse_date,
     safe_request,
 )
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 TOKEN_URL = "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=/partenaire"
 SEARCH_URL = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"

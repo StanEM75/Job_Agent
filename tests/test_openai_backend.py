@@ -9,7 +9,7 @@ from openai.types.responses import ResponseFunctionToolCall, ResponseOutputMessa
 
 from app.backends import DEMO_CV, DEMO_POSTINGS, BackendError, FakeBackend
 from app.openai_backend import OpenAIBackend
-from tools.pii_check import PIIDetected
+from tools.privacy.pii_check import PIIDetected
 
 POSTING = DEMO_POSTINGS[0]
 CRITERIA = {"locations": ["Lyon"], "dealbreakers": []}
@@ -235,9 +235,9 @@ def test_real_sdk_runs_nested_agent_without_network(backend, monkeypatch):
 def test_pipeline_live_end_to_end_with_mock_models(backend, monkeypatch, tmp_path):
     from app.backends import SAMPLE_RAW_CV
     from app.pipeline import Pipeline
-    from tools.config import Criteria
-    from tools.tracker import Tracker
-    from tools.vault import Vault
+    from tools.search.criteria import Criteria
+    from tools.applications.tracker import Tracker
+    from tools.privacy.vault import Vault
 
     def run(agent, text, **kwargs):
         header, _, payload = text.partition("\n")

@@ -28,7 +28,7 @@ import json
 import re
 from typing import Any, Iterable
 
-from tools.pii_check import (
+from tools.privacy.pii_check import (
     _BIRTH,
     _EMAIL,
     _NOT_A_CITY,

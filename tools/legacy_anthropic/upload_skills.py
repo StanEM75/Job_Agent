@@ -6,8 +6,8 @@ Uses `files_from_dir` (from anthropic.lib) to package the skill directory.
 Each skill bundle must contain a SKILL.md at its root with proper YAML
 frontmatter (`name` and `description`).
 
-Usage (from any directory):
-    python tools/upload_skills.py
+Usage (from the repository root):
+    python -m tools.legacy_anthropic.upload_skills
 """
 
 import json
@@ -19,7 +19,7 @@ from anthropic import Anthropic
 from anthropic.lib import files_from_dir
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

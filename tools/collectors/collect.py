@@ -24,7 +24,7 @@ from tools.collectors.career_pages import collect_career_pages
 from tools.collectors.france_travail import collect_france_travail
 from tools.collectors.jobspy_module import collect_jobspy
 from tools.collectors.rss import collect_rss
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 
 @dataclass

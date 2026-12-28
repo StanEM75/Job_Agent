@@ -7,7 +7,7 @@ here so they are exact and cannot be talked around.
 
 from __future__ import annotations
 
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 MAX_SCORES = {"skills": 40, "seniority": 20, "location_contract": 15, "sector_interest": 15, "compensation": 10}
 

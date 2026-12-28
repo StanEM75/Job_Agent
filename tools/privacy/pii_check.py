@@ -4,7 +4,7 @@ Heuristic detector for personal identifiers in CV text.
 Used in two places:
 - as a runtime gate in the runner: nothing leaves the machine if `assert_no_pii`
   fails on the text about to be sent to an API;
-- by the shared development checker (`tools/dev_privacy.py`), used by
+- by the shared development checker (`tools/privacy/dev_privacy.py`), used by
   Codex and Claude Code hooks and the optional Git pre-commit hook.
 
 Findings report only the KIND and the LINE of a match, never the matched text,

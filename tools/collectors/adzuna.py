@@ -30,7 +30,7 @@ from tools.collectors.base import (
     parse_date,
     safe_request,
 )
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 COUNTRY = "fr"

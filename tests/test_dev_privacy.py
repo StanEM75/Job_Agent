@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.dev_privacy import ROOT, PrivacyBlock, check_hook, check_staged
+from tools.privacy.dev_privacy import ROOT, PrivacyBlock, check_hook, check_staged
 
 SYNTHETIC_EMAIL = "candidate@privacy.invalid"
 
@@ -28,7 +28,7 @@ def payload(command, name="apply_patch", cwd=ROOT):
 
 def run_codex(command, name="apply_patch", cwd=ROOT):
     return subprocess.run(
-        [sys.executable, str(ROOT / "tools/dev_privacy.py"), "--hook", "codex"],
+        [sys.executable, str(ROOT / "tools/privacy/dev_privacy.py"), "--hook", "codex"],
         input=json.dumps(payload(command, name, cwd)), text=True, capture_output=True,
     )
 
@@ -152,13 +152,41 @@ def test_git_blocks_uninspectable_cv_binary(repo):
         check_staged(repo)
 
 
-def test_git_hook_installed_blocks_commit(repo):
+def install_privacy_tools(repo):
     import shutil
 
-    for relative in (".githooks/pre-commit", "tools/dev_privacy.py", "tools/pii_check.py"):
+    for relative in (
+        ".githooks/pre-commit", ".codex/hooks.json",
+        "tools/__init__.py", "tools/privacy/__init__.py",
+        "tools/privacy/dev_privacy.py", "tools/privacy/pii_check.py",
+    ):
         target = repo / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / relative, target)
+
+
+def test_configured_codex_command_resolves_relocated_checker(repo):
+    install_privacy_tools(repo)
+    config = json.loads((repo / ".codex/hooks.json").read_text())
+    command = config["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    cwd = repo / "tools"
+    result = subprocess.run(
+        command, shell=True, cwd=cwd,
+        input=json.dumps(payload(patch("../candidate_cv.md", SYNTHETIC_EMAIL), cwd=cwd)),
+        text=True, capture_output=True,
+    )
+    assert result.returncode == 2
+    assert "email" in result.stderr and SYNTHETIC_EMAIL not in result.stderr
+    allowed = subprocess.run(
+        command, shell=True, cwd=cwd,
+        input=json.dumps(payload(patch("../candidate_cv.md", "[EMAIL]"), cwd=cwd)),
+        text=True, capture_output=True,
+    )
+    assert allowed.returncode == 0
+
+
+def test_git_hook_installed_blocks_commit(repo):
+    install_privacy_tools(repo)
     (repo / ".githooks/pre-commit").chmod(0o755)
     git(repo, "config", "core.hooksPath", ".githooks")
     git(repo, "config", "user.name", "Test")
