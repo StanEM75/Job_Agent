@@ -1,29 +1,37 @@
-"""
-Create the six specialist sub-agents of the Job Search Swarm.
+"""Build the six specialist agents for the Job Search Swarm.
 
-Roles: Scout, Evaluator, Sorter, Investigator, Writer, Critic.
-(The follow-up tracker is plain code, see tools/tracker.py, not an agent.)
-
-Each specialist gets a narrow system prompt and the agent toolset. Skills are
-attached separately by upload_skills.py. Agent IDs are saved to
-.specialist_ids.json so create_coordinator.py can reference them.
+OpenAI agents are instantiated locally; no API call or ID file is needed.
+The Anthropic provisioning path is retained until its live backend is migrated.
 
 Usage:
-    export ANTHROPIC_API_KEY="sk-ant-..."
     python create_specialists.py
+    python create_specialists.py --provider anthropic
 """
 
+from __future__ import annotations
+
+import argparse
 import json
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from anthropic import Anthropic
+if TYPE_CHECKING:
+    from agents import Agent
+
+ROOT = Path(__file__).resolve().parent
 
 # Model choice: cheap and fast where the task is mechanical, stronger where
 # judgment or fidelity matters. Check these IDs against your workspace.
-FAST = "claude-haiku-5-5"
-BALANCED = "claude-sonnet-5-5"
-STRONG = "claude-opus-5-5"
+FAST = "fast"
+BALANCED = "balanced"
+STRONG = "strong"
+
+ANTHROPIC_MODELS = {
+    FAST: "claude-haiku-5-5",
+    BALANCED: "claude-sonnet-5-5",
+    STRONG: "claude-opus-5-5",
+}
 
 # Rules shared by every specialist. Prepended to each system prompt.
 COMMON_RULES = """\
@@ -48,7 +56,7 @@ SPECIALISTS = [
     {
         "key": "scout",
         "name": "Scout",
-        "model": FAST,
+        "tier": FAST,
         "system": COMMON_RULES + """
 # Role: Scout (collection)
 
@@ -75,7 +83,7 @@ Output: {"postings": [...], "dropped": [{"id": "", "reason": ""}]}
     {
         "key": "evaluator",
         "name": "Evaluator",
-        "model": BALANCED,
+        "tier": BALANCED,
         "system": COMMON_RULES + """
 # Role: Evaluator (scoring)
 
@@ -101,7 +109,7 @@ fields you are given.
     {
         "key": "sorter",
         "name": "Sorter",
-        "model": FAST,
+        "tier": FAST,
         "system": COMMON_RULES + """
 # Role: Sorter (selection)
 
@@ -130,7 +138,7 @@ Output: {"selected": [{"id": "", "rank": 1, "note": ""}],
     {
         "key": "investigator",
         "name": "Investigator",
-        "model": BALANCED,
+        "tier": BALANCED,
         "system": COMMON_RULES + """
 # Role: Investigator (company research)
 
@@ -149,7 +157,7 @@ Output: one JSON object per company, in the format defined by the skill.
     {
         "key": "writer",
         "name": "Writer",
-        "model": BALANCED,
+        "tier": BALANCED,
         "system": COMMON_RULES + """
 # Role: Writer (application)
 
@@ -174,7 +182,7 @@ Output: one JSON object per posting, in the format defined by the skill.
     {
         "key": "critic",
         "name": "Critic",
-        "model": STRONG,
+        "tier": STRONG,
         "system": COMMON_RULES + """
 # Role: Critic (verification)
 
@@ -195,7 +203,69 @@ Output: one JSON object per version, in the format defined by the skill.
 ]
 
 
-def main() -> None:
+# OpenAI model IDs are configurable independently of the legacy Claude models.
+OPENAI_MODEL_TIERS = {
+    FAST: ("OPENAI_MODEL_FAST", "gpt-6.1-terra"),
+    BALANCED: ("OPENAI_MODEL_BALANCED", "gpt-6.2-sol"),
+    STRONG: ("OPENAI_MODEL_STRONG", "gpt-6.2-astra"),
+}
+
+SPECIALIST_SKILLS = {
+    "evaluator": "scoring-grid",
+    "investigator": "company-brief",
+    "writer": "cv-tailoring",
+    "critic": "critic-checklist",
+}
+
+
+def openai_model(tier: str) -> str:
+    variable, default = OPENAI_MODEL_TIERS[tier]
+    return os.environ.get(variable) or default
+
+
+def build_specialists() -> dict[str, Agent]:
+    """Build fresh OpenAI agents with only the tools their roles require."""
+    from agents import Agent, ModelSettings, WebSearchTool
+
+    specialists = {}
+    for spec in SPECIALISTS:
+        key = spec["key"]
+        instructions = spec["system"]
+        tools = []
+
+        if key == "scout":
+            # Collection stays in the approved local collectors.
+            instructions = instructions.replace(
+                "4. You may fetch a career page URL the user listed to complete a posting.",
+                "4. Use only the raw postings supplied by the runner. Do not fetch pages.",
+            )
+        elif key == "investigator":
+            instructions = instructions.replace("web search and web fetch", "web search")
+            instructions += (
+                "\nSearch only for public employer information. Never include candidate "
+                "information or CV content in search queries.\n"
+            )
+            tools = [WebSearchTool()]
+
+        if key in SPECIALIST_SKILLS:
+            skill_path = ROOT / "skills" / SPECIALIST_SKILLS[key] / "SKILL.md"
+            instructions += "\n\n# Specialist skill\n\n" + skill_path.read_text(encoding="utf-8")
+
+        specialists[key] = Agent(
+            name=spec["name"],
+            model=openai_model(spec["tier"]),
+            instructions=instructions,
+            tools=tools,
+            model_settings=ModelSettings(store=False),
+        )
+
+    return specialists
+
+
+def create_anthropic_specialists() -> None:
+    """Provision the legacy cloud agents for the existing Live backend."""
+    from anthropic import Anthropic
+
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
         raise SystemExit("Set ANTHROPIC_API_KEY before running.")
@@ -209,17 +279,30 @@ def main() -> None:
     for spec in SPECIALISTS:
         agent = client.beta.agents.create(
             name=spec["name"],
-            model=spec["model"],
+            model=ANTHROPIC_MODELS[spec["tier"]],
             system=spec["system"],
             tools=[{"type": "agent_toolset_20260401"}],
             metadata={"project": "job-search-swarm", "role": spec["key"]},
         )
         specialist_ids[spec["key"]] = agent.id
-        print(f"  Created {spec['name']:14s} ({spec['model']}) -> {agent.id}")
+        print(f"  Created {spec['name']:14s} ({ANTHROPIC_MODELS[spec['tier']]}) -> {agent.id}")
 
-    Path(".specialist_ids.json").write_text(json.dumps(specialist_ids, indent=2))
+    (ROOT / ".specialist_ids.json").write_text(json.dumps(specialist_ids, indent=2))
     print(f"\nSaved {len(specialist_ids)} specialist IDs to .specialist_ids.json")
     print("Next: python tools/upload_skills.py")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("openai", "anthropic"), default="openai")
+    args = parser.parse_args()
+    if args.provider == "anthropic":
+        create_anthropic_specialists()
+        return
+
+    for agent in build_specialists().values():
+        print(f"  Built {agent.name:14s} ({agent.model})")
+    print("OpenAI specialist definitions ready. No API calls or ID files created.")
 
 
 if __name__ == "__main__":

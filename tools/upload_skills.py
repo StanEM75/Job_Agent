@@ -38,7 +38,7 @@ def main() -> None:
 
     specialist_ids_path = SPECIALIST_IDS_PATH
     if not specialist_ids_path.exists():
-        raise SystemExit("Run create_specialists.py first.")
+        raise SystemExit("Run create_specialists.py --provider anthropic first.")
     specialist_ids = json.loads(specialist_ids_path.read_text())
 
     client = Anthropic()
@@ -101,7 +101,7 @@ def main() -> None:
 
     SKILL_IDS_PATH.write_text(json.dumps(uploaded, indent=2))
     print(f"\nUploaded {len(uploaded)} skills and attached them to specialists.")
-    print("Next: python create_coordinator.py")
+    print("Next: python create_coordinator.py --provider anthropic")
 
 
 if __name__ == "__main__":
