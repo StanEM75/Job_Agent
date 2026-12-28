@@ -1,13 +1,12 @@
 """Static checks on agent definitions and skill mapping. No API call."""
 
 import re
-from pathlib import Path
 
 import create_coordinator
 import create_specialists
 from tools.legacy_anthropic import upload_skills
+from tests import ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
 KEYS = {"evaluator", "sorter", "investigator", "writer", "critic"}
 
 

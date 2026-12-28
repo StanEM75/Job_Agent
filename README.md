@@ -169,13 +169,23 @@ skills/               scoring-grid, cv-tailoring, company-brief, critic-checklis
 .claude/              optional legacy Claude Code privacy hook
 .githooks/            optional staged-content privacy check
 create_*.py           build OpenAI agents or provision legacy Managed Agents
-tests/                pytest suite
+tests/
+  privacy/           vault, anonymization, PII and development hooks
+  search/            criteria and offer selection
+  collectors/        source-specific collectors and collection CLI
+  applications/      review gate and tracking
+  agents/            specialist definitions and skill contracts
+  app/               pipeline, backend and Streamlit integration
+  legacy_anthropic/  legacy provisioning entry points
+  architecture/      package layout and path invariants
 ```
 
 ## Tests
 
 ```bash
 uv run pytest
+# Or run just one area:
+uv run pytest tests/collectors/
 ```
 
 The suite covers both agent builders, skill JSON contracts, the OpenAI runner

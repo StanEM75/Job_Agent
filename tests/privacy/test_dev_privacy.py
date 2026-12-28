@@ -52,7 +52,7 @@ def test_codex_patch_allows_anonymized_text():
 
 
 def test_patch_checks_multiple_files_independently():
-    command = ("*** Begin Patch\n*** Add File: tests/test_fixture.py\n"
+    command = ("*** Begin Patch\n*** Add File: tests/privacy/test_fixture.py\n"
                f"+{SYNTHETIC_EMAIL}\n"
                f"*** Add File: candidate_cv.md\n+{SYNTHETIC_EMAIL}\n*** End Patch")
     assert run_codex(command).returncode == 2
@@ -140,7 +140,7 @@ def test_git_reads_staged_content_not_working_copy(repo):
 
 def test_git_allows_example_env_and_synthetic_test_fixture(repo):
     stage(repo, ".env.example", "OPENAI_API_KEY=\nANTHROPIC_API_KEY=\nOTHER_SETTING=default\n")
-    stage(repo, "tests/test_cv.py", f"FAKE = '{SYNTHETIC_EMAIL}'")
+    stage(repo, "tests/privacy/test_cv.py", f"FAKE = '{SYNTHETIC_EMAIL}'")
     check_staged(repo)
 
 

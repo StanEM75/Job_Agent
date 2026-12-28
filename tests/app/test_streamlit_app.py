@@ -1,13 +1,13 @@
 """Drives the real UI headlessly in Demo mode (no network, temp home, fake keychain key)."""
 
-from pathlib import Path
-
 import pytest
 from streamlit.testing.v1 import AppTest
 
 import tools.privacy.vault as vault_mod
+from tests import ROOT
 
-APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
+
+APP = str(ROOT / "app" / "streamlit_app.py")
 
 
 @pytest.fixture
