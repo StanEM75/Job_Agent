@@ -119,6 +119,56 @@ available in the standalone script. France-specific sources and defaults do
 not cover a Canadian job search yet. Each source retains its existing query
 limits, rate-limit handling and credential checks. Live APIs remain untested.
 
+## Optional BigQuery storage
+
+Use a dedicated Google Cloud project with the BigQuery API enabled and an
+existing dataset in the chosen location. Configure local Application Default
+Credentials (ADC) and install the optional dependency:
+
+```bash
+gcloud auth application-default login
+uv sync --extra bigquery
+```
+
+Set the following in your local `.env` (replace the project and location if
+needed):
+
+```dotenv
+GCP_PROJECT_ID=your-gcp-project
+BQ_DATASET=job_agent
+BQ_LOCATION=EU
+```
+
+Collect and normalize offers, then validate the batch locally before writing:
+
+```bash
+uv run python -m tools.collectors.collect --output-dir outputs/collectors
+uv run --extra bigquery python -m tools.storage.job_repository --input outputs/collectors/postings.json --dry-run
+uv run --extra bigquery python -m tools.storage.job_repository --input outputs/collectors/postings.json
+```
+
+The repository creates the `job_postings` table in the configured existing
+dataset. It deduplicates source IDs within a batch, uploads only validated
+posting fields to an expiring staging table, then uses a transactional SQL
+MERGE to insert new jobs, update changed content and refresh `last_seen_at`
+for unchanged jobs. The JSON result distinguishes new, changed and unchanged
+job IDs. `first_seen_at` is preserved; `updated_at` changes only when the
+normalized content hash changes. An empty batch does not delete any jobs.
+
+The persistent key is based on the source and its stable external ID; the
+existing collector handles cross-source duplicates within each run. Historical
+cross-source alias matching and a scoring cache are not included yet. Use a
+single writer for the table; BigQuery does not enforce uniqueness here.
+No raw API responses, criteria, CVs, applications or evaluation results are
+sent. Contact identifiers are heuristically redacted and URLs lose query
+strings and fragments. The full source URLs stay in the local reports.
+Unknown array values become empty arrays in BigQuery's repeated columns; the
+local normalized JSON retains nulls. The PII check is not a guarantee of
+anonymity, particularly for names not provided to the detector.
+
+This is an opt-in CLI: Streamlit and the evaluator workflow are unchanged.
+No live BigQuery writes have been verified; the storage tests mock the client.
+
 ## Live mode
 
 Dependencies are defined in `pyproject.toml`; use `uv sync` (there is no
@@ -235,6 +285,7 @@ tools/
   privacy/           encrypted vault, anonymizer, PII checks and developer privacy checker
   search/            search criteria and deterministic scoring/selection
   collectors/        France Travail, Adzuna, RSS, career pages and JobSpy (off by default)
+  storage/           optional incremental BigQuery repository for job postings
   applications/      user review gate and application tracker
   legacy_anthropic/  optional Anthropic environment and skill provisioning
 skills/               scoring-grid, cv-tailoring, company-brief, critic-checklist
@@ -246,6 +297,7 @@ tests/
   privacy/           vault, anonymization, PII and development hooks
   search/            criteria and offer selection
   collectors/        source-specific collectors and collection CLI
+  storage/           BigQuery preparation and mocked persistence
   applications/      review gate and tracking
   agents/            specialist definitions and skill contracts
   app/               pipeline, backend and Streamlit integration

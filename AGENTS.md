@@ -25,6 +25,7 @@ Do not mix languages inside a file. No accented characters in source code except
 - Storing a CV requires a recorded consent (`Vault.record_consent`). Never bypass `consent_scope`.
 - Anonymize the CV (name, email, phone, address) before sending anything to an API.
 - Personal files are git-ignored: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env`, agent ID files. Never commit them. Do not open private runtime files with coding tools or put real CVs in development prompts or fixtures. Use fictional data.
+- Only validated public job posting fields may be uploaded to BigQuery. Never upload CVs, identity mappings, criteria, applications or raw API responses.
 - No tool for sending applications or clicking "Apply" is ever given to an agent.
 - JobSpy (LinkedIn, Indeed) stays disabled unless the user explicitly accepts the warning.
 
@@ -39,7 +40,7 @@ Do not mix languages inside a file. No accented characters in source code except
 
 - Security guarantees (consent, vault access, deletion) are enforced in code, not in prompts.
 - Deterministic work (job collection, CSV tracking, score arithmetic, date logic) is code, not an LLM agent.
-- Place new tools in the relevant responsibility package under `tools/` (privacy, search, collectors, applications, or legacy_anthropic).
+- Place new tools in the relevant responsibility package under `tools/` (privacy, search, collectors, storage, applications, or legacy_anthropic).
 - Every new module comes with tests in the matching responsibility package under `tests/`.
 - Use `tests.ROOT` for repository-relative test paths; shared test helpers belong beside the tests that use them.
 - Keep runtime instructions in `skills/*/SKILL.md` provider-neutral and consistent with the backend JSON contracts.
