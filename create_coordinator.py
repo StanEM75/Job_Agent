@@ -1,25 +1,26 @@
-"""
-Create the coordinator agent of the Job Search Swarm.
+"""Build the coordinator agent of the Job Search Swarm.
 
-The coordinator's roster is the six specialists created by
-create_specialists.py. It runs ONE phase per user message and then stops:
-the human decision points (consent, master CV validation, version choice,
-sending) are enforced by the runner in code, so the coordinator never moves
-past them on its own.
-
-Saves the coordinator's ID to .coordinator_id.
+OpenAI uses the specialists as tools, keeping the coordinator in control.
+The Anthropic provisioning path is retained for the existing Live backend.
 
 Usage:
     python create_coordinator.py
+    python create_coordinator.py --provider anthropic
 """
 
+from __future__ import annotations
+
+import argparse
 import json
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from anthropic import Anthropic
+from create_specialists import ANTHROPIC_MODELS, STRONG, build_specialists, openai_model
 
-STRONG = "claude-opus-5-5"
+if TYPE_CHECKING:
+    from agents import Agent
+
 ROOT = Path(__file__).resolve().parent
 
 COORDINATOR_SYSTEM = """\
@@ -91,21 +92,84 @@ Be concise and factual. When you are not sure, say so.
 """
 
 
-def main() -> None:
+# The runner can expose only the tools for the requested phase. Critique
+# needs both Critic and Writer for the bounded revision loop.
+PHASE_SPECIALISTS = {
+    "collect": ("scout",),
+    "evaluate": ("evaluator",),
+    "sort": ("sorter",),
+    "investigate": ("investigator",),
+    "write": ("writer",),
+    "critique": ("critic", "writer"),
+}
+
+TOOL_DESCRIPTIONS = {
+    "scout": "Normalize and deduplicate raw postings supplied by the runner.",
+    "evaluator": "Score postings using the validated anonymized master CV and criteria.",
+    "sorter": "Rank pre-filtered scored postings without changing their scores.",
+    "investigator": "Research the employer using public sources. Pass only posting and language, never CV data.",
+    "writer": "Prepare or revise anonymized CV versions and the cover message.",
+    "critic": "Review versions against the anonymized master CV and posting.",
+}
+
+RESULT_CONTRACT = """\
+Return exactly one JSON object. Use these keys inside results when status is done:
+- collect: postings and dropped.
+- evaluate: scores (array of the Evaluator's per-offer objects; call once per offer).
+- sort: selected, dropped and borderline.
+- investigate: briefs (array of the Investigator's per-offer objects).
+- write: application (the Writer's per-offer object).
+- critique: application (latest revised application) and critic (object keyed\n  by A, B and C, each containing its final per-version review result).
+"""
+
+
+def build_coordinator(phase: str | None = None) -> Agent:
+    """Build an OpenAI coordinator, optionally restricted to one runner phase.
+
+    The runner must enforce consent, PII checks, phase transitions and the
+    revision limit in code, and disable sensitive tracing before execution.
+    """
+    from agents import Agent, ModelSettings
+
+    if phase is not None and phase not in PHASE_SPECIALISTS:
+        raise ValueError(f"Unknown coordinator phase: {phase}")
+
+    specialists = build_specialists()
+    keys = tuple(specialists) if phase is None else PHASE_SPECIALISTS[phase]
+    instructions = COORDINATOR_SYSTEM + "\n" + RESULT_CONTRACT
+    if phase is not None:
+        instructions += f"\nThe runner permits only phase: {phase}.\n"
+
+    return Agent(
+        name="Job Search Coordinator",
+        model=openai_model(STRONG),
+        instructions=instructions,
+        tools=[
+            specialists[key].as_tool(tool_name=key, tool_description=TOOL_DESCRIPTIONS[key])
+            for key in keys
+        ],
+        model_settings=ModelSettings(store=False),
+    )
+
+
+def create_anthropic_coordinator() -> None:
+    """Provision the legacy cloud coordinator for the existing Live backend."""
+    from anthropic import Anthropic
+
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
         raise SystemExit("Set ANTHROPIC_API_KEY before running.")
 
     specialist_ids_path = ROOT / ".specialist_ids.json"
     if not specialist_ids_path.exists():
-        raise SystemExit("Run create_specialists.py first.")
+        raise SystemExit("Run create_specialists.py --provider anthropic first.")
     specialist_ids = json.loads(specialist_ids_path.read_text())
 
     expected = {"scout", "evaluator", "sorter", "investigator", "writer", "critic"}
     if set(specialist_ids) != expected:
         raise SystemExit(
             f"Unexpected specialists in .specialist_ids.json: {sorted(specialist_ids)}. "
-            f"Expected {sorted(expected)}. Re-run create_specialists.py."
+            f"Expected {sorted(expected)}. Re-run create_specialists.py --provider anthropic."
         )
 
     client = Anthropic(
@@ -115,7 +179,7 @@ def main() -> None:
 
     coordinator = client.beta.agents.create(
         name="Job Search Coordinator",
-        model=STRONG,
+        model=ANTHROPIC_MODELS[STRONG],
         system=COORDINATOR_SYSTEM,
         tools=[{"type": "agent_toolset_20260401"}],
         multiagent={
@@ -129,6 +193,20 @@ def main() -> None:
     print(f"Coordinator created: {coordinator.id}")
     print(f"Roster: {list(specialist_ids)}")
     print("\nNext: python tools/setup_environment.py, then the runner.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("openai", "anthropic"), default="openai")
+    args = parser.parse_args()
+    if args.provider == "anthropic":
+        create_anthropic_coordinator()
+        return
+
+    coordinator = build_coordinator()
+    print(f"Built {coordinator.name} ({coordinator.model})")
+    print("Roster: " + ", ".join(tool.name for tool in coordinator.tools))
+    print("OpenAI coordinator definition ready. No API calls or ID files created.")
 
 
 if __name__ == "__main__":

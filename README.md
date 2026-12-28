@@ -1,6 +1,6 @@
 # Job Search Swarm
 
-A coordinator agent plus six specialist sub-agents (Scout, Evaluator, Sorter, Investigator, Writer, Critic) on Claude Managed Agents. It finds job postings, scores them against your CV, researches the employers and prepares application files. **You review, choose and send them yourself: the tool never sends anything.**
+A coordinator agent plus six specialist sub-agents (Scout, Evaluator, Sorter, Investigator, Writer, Critic) with agent definitions for the OpenAI Agents SDK and Claude Managed Agents. It finds job postings, scores them against your CV, researches the employers and prepares application files. **You review, choose and send them yourself: the tool never sends anything.**
 
 ## Status
 
@@ -9,7 +9,7 @@ A coordinator agent plus six specialist sub-agents (Scout, Evaluator, Sorter, In
 | Local app (Streamlit), **Demo mode**                                          | Works, tested end to end with fictional data and simulated agents                      |
 | Vault, consent, anonymizer, PII checks, selection rules, tracker, review gate | Implemented and tested                                                                 |
 | Collectors (France Travail, Adzuna, RSS, career pages, JobSpy)                | Implemented, tested against mocked responses only. **Never run against the live APIs** |
-| Agents and skills (definitions, upload scripts)                               | Written, **never created on a real workspace**                                         |
+| Agents and skills (definitions, upload scripts)                               | OpenAI definitions available locally; neither provider validated live                                         |
 | **Live mode** (real agents)                                                   | **Not validated.** First real run expected to need adjustments                         |
 
 ## How it works
@@ -35,14 +35,33 @@ Open http://localhost:8501, pick **Demo**, load the sample CV. The first CV anal
 
 ## Live mode
 
-The OpenAI Agents SDK dependency and `OPENAI_API_KEY` template are available in preparation for an OpenAI backend. The existing Live mode still uses Anthropic; configuring an OpenAI key alone does not enable it.
+The OpenAI agent factories are implemented, but the existing Streamlit Live backend still uses Anthropic. Configuring an OpenAI key alone does not enable OpenAI Live mode.
+
+### OpenAI agent definitions (offline)
+
+```bash
+uv run python create_specialists.py
+uv run python create_coordinator.py
+```
+
+These commands build and display local SDK agent definitions without model calls,
+cloud provisioning or ID files. The specialist skills are read from `skills/`
+at construction time; only Investigator has a web search tool. Model overrides
+are documented in `.env.example` (export them or load the environment before building).
+
+The future OpenAI runner must enforce the existing consent, PII and review
+gates, restrict tools to the current phase, enforce the Critic revision limit
+and disable sensitive tracing before running agents. No OpenAI Live run has
+been validated.
+
+### Existing Anthropic Live mode
 
 1. `cp .env.example .env` and fill in `ANTHROPIC_API_KEY`, France Travail (`FRANCE_TRAVAIL_CLIENT_ID`/`_SECRET`) and Adzuna (`ADZUNA_APP_ID`/`_KEY`) credentials. Multi-agent on Managed Agents is a research preview: your workspace may need access.
 2. Create the cloud resources, in this order:
    ```bash
-   uv run python create_specialists.py
+   uv run python create_specialists.py --provider anthropic
    uv run python tools/upload_skills.py
-   uv run python create_coordinator.py
+   uv run python create_coordinator.py --provider anthropic
    uv run python tools/setup_environment.py
    ```
 3. Start the app and choose **Live**.
@@ -57,7 +76,7 @@ tools/                vault, anonymizer, pii_check, selection, tracker, review_g
 tools/collectors/     France Travail, Adzuna, RSS, career pages (JSON-LD), JobSpy (off by default)
 skills/               scoring-grid, cv-tailoring, company-brief, critic-checklist
 .claude/              project hook that blocks CV-like files containing personal identifiers
-create_*.py           create the agents on Managed Agents
+create_*.py           build OpenAI agents or provision legacy Managed Agents
 tests/                pytest suite
 ```
 
