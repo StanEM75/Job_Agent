@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.dev_privacy import main  # noqa: E402
+from tools.privacy.dev_privacy import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(["--hook", "claude"]))

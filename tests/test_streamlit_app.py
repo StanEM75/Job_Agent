@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-import tools.vault as vault_mod
+import tools.privacy.vault as vault_mod
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
 

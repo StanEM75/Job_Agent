@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.pii_check import PIIDetected, assert_no_pii, find_pii
+from tools.privacy.pii_check import PIIDetected, assert_no_pii, find_pii
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude" / "hooks" / "check_pii.py"

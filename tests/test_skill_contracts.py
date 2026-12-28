@@ -8,7 +8,7 @@ import pytest
 
 from app.openai_backend import OpenAIBackend, _validate_application, _validate_review
 from create_specialists import SPECIALIST_SKILLS, build_specialists
-from tools.upload_skills import SKILL_TO_SPECIALIST
+from tools.legacy_anthropic.upload_skills import SKILL_TO_SPECIALIST
 
 ROOT = Path(__file__).resolve().parents[1]
 

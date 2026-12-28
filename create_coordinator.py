@@ -191,7 +191,7 @@ def create_anthropic_coordinator() -> None:
     (ROOT / ".coordinator_id").write_text(coordinator.id)
     print(f"Coordinator created: {coordinator.id}")
     print(f"Roster: {list(specialist_ids)}")
-    print("\nNext: python tools/setup_environment.py, then the runner.")
+    print("\nNext: python -m tools.legacy_anthropic.setup_environment, then the runner.")
 
 
 def main() -> None:

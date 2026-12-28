@@ -2,7 +2,7 @@
 
 ## Project
 
-Job Search Swarm: a coordinator agent plus specialist sub-agents (Evaluator, Sorter, Investigator, Writer, Critic) with the OpenAI Agents SDK Live backend and an optional legacy Claude Managed Agents backend. Deterministic Python collectors find job postings; the agents score them and prepares application files that the user reviews and sends. The system never sends anything itself.
+Job Search Swarm: a coordinator agent plus specialist sub-agents (Evaluator, Sorter, Investigator, Writer, Critic) with the OpenAI Agents SDK Live backend and an optional legacy Claude Managed Agents backend. Deterministic Python collectors find job postings; the agents score them and prepare application files that the user reviews and sends. The system never sends anything itself.
 
 ## Language rule
 
@@ -21,7 +21,7 @@ Do not mix languages inside a file. No accented characters in source code except
 
 ## Privacy rules (non-negotiable)
 
-- The CV and master CV live only in the encrypted local vault (`vault.py`). Never write their content to logs, error messages, temp files or git.
+- The CV and master CV live only in the encrypted local vault (`tools/privacy/vault.py`). Never write their content to logs, error messages, temp files or git.
 - Storing a CV requires a recorded consent (`Vault.record_consent`). Never bypass `consent_scope`.
 - Anonymize the CV (name, email, phone, address) before sending anything to an API.
 - Personal files are git-ignored: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env`, agent ID files. Never commit them. Do not open private runtime files with coding tools or put real CVs in development prompts or fixtures. Use fictional data.
@@ -32,12 +32,13 @@ Do not mix languages inside a file. No accented characters in source code except
 
 - Install: `uv sync`
 - Tests: `uv run pytest`
-- Before committing: `python3 tools/dev_privacy.py --staged`. Review the Codex hook via `/hooks` and use the optional Git hook as described in README.
+- Before committing: `python3 tools/privacy/dev_privacy.py --staged`. Review the Codex hook via `/hooks` and use the optional Git hook as described in README.
 - Python >= 3.13; use `uv add` for dependencies.
 
 ## Conventions
 
 - Security guarantees (consent, vault access, deletion) are enforced in code, not in prompts.
 - Deterministic work (job collection, CSV tracking, score arithmetic, date logic) is code, not an LLM agent.
+- Place new tools in the relevant responsibility package under `tools/` (privacy, search, collectors, applications, or legacy_anthropic).
 - Every new module comes with tests in `tests/`.
 - Keep runtime instructions in `skills/*/SKILL.md` provider-neutral and consistent with the backend JSON contracts.

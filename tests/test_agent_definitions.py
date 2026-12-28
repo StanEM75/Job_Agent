@@ -5,7 +5,7 @@ from pathlib import Path
 
 import create_coordinator
 import create_specialists
-from tools import upload_skills
+from tools.legacy_anthropic import upload_skills
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = {"evaluator", "sorter", "investigator", "writer", "critic"}

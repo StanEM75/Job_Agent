@@ -19,7 +19,7 @@ import os
 from pathlib import Path
 from typing import Protocol
 
-from tools.selection import MAX_SCORES
+from tools.search.selection import MAX_SCORES
 
 ROOT = Path(__file__).resolve().parents[1]
 

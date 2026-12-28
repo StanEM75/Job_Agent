@@ -4,8 +4,8 @@ from datetime import timedelta
 
 import pytest
 
-import tools.vault as vault_mod
-from tools.vault import (
+import tools.privacy.vault as vault_mod
+from tools.privacy.vault import (
     ConsentRequired,
     IntegrityError,
     ItemExpired,

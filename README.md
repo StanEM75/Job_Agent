@@ -100,9 +100,9 @@ These commands make no model calls. Model overrides are in `.env.example`
 2. Create the cloud resources, in this order:
    ```bash
    uv run python create_specialists.py --provider anthropic
-   uv run python tools/upload_skills.py
+   uv run python -m tools.legacy_anthropic.upload_skills
    uv run python create_coordinator.py --provider anthropic
-   uv run python tools/setup_environment.py
+   uv run python -m tools.legacy_anthropic.setup_environment
    ```
 3. Start the app and choose **Live (Anthropic)**. Existing legacy cloud agents
    should be reprovisioned with the updated five-specialist roster before use.
@@ -120,7 +120,7 @@ tested against the OpenAI backend contracts.
 For development with Codex, `AGENTS.md` contains the repository conventions.
 A trusted project can load `.codex/hooks.json`; review and trust the hook in
 Codex with `/hooks` before relying on it. It checks literal shell commands
-and added patch content with the shared `tools/dev_privacy.py` checker.
+and added patch content with the shared `tools/privacy/dev_privacy.py` checker.
 The Claude Code hook calls the same checker.
 
 The checker refuses private runtime paths, literal shell references to CV-like
@@ -132,7 +132,7 @@ environment. Do not commit the list.
 Before committing, scan the staged Git blobs:
 
 ```bash
-python3 tools/dev_privacy.py --staged
+python3 tools/privacy/dev_privacy.py --staged
 ```
 
 Optionally install the repository's pre-commit hook (review any existing
@@ -153,10 +153,17 @@ fixtures or repository files.
 
 ## Layout
 
+Tools are grouped by responsibility. The privacy package contains code only;
+private runtime files retain their existing ignored locations.
+
 ```
 app/                  Streamlit UI, pipeline (phases + decision points), backends (demo / live)
-tools/                vault, anonymizer, PII checks, development privacy, selection, tracker, review gate
-tools/collectors/     France Travail, Adzuna, RSS, career pages (JSON-LD), JobSpy (off by default)
+tools/
+  privacy/           encrypted vault, anonymizer, PII checks and developer privacy checker
+  search/            search criteria and deterministic scoring/selection
+  collectors/        France Travail, Adzuna, RSS, career pages and JobSpy (off by default)
+  applications/      user review gate and application tracker
+  legacy_anthropic/  optional Anthropic environment and skill provisioning
 skills/               scoring-grid, cv-tailoring, company-brief, critic-checklist
 .codex/               Codex project privacy hook
 .claude/              optional legacy Claude Code privacy hook

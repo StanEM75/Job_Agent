@@ -1,6 +1,6 @@
 import pytest
 
-from tools.review_gate import ReviewError, choose_version, format_changes_table
+from tools.applications.review_gate import ReviewError, choose_version, format_changes_table
 
 CHANGE = {"location": "Exp 1", "before": "Built models", "after": "Built [[forecasting]] models", "type": "keyword"}
 

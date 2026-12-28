@@ -24,15 +24,15 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-import tools.vault as vault_mod  # noqa: E402
+import tools.privacy.vault as vault_mod  # noqa: E402
 from app.backends import DEMO_POSTINGS, SAMPLE_RAW_CV, BackendError, FakeBackend, ManagedBackend  # noqa: E402
 from app.openai_backend import OpenAIBackend  # noqa: E402
 from app.pipeline import Pipeline, PipelineError  # noqa: E402
-from tools.config import CONTRACT_TYPES, JOBSPY_WARNING, SENIORITY_LEVELS, ConfigError, Criteria  # noqa: E402
-from tools.pii_check import PIIDetected  # noqa: E402
-from tools.review_gate import ReviewError, format_changes_table, open_blocking  # noqa: E402
-from tools.tracker import Tracker  # noqa: E402
-from tools.vault import ConsentRequired, VaultError  # noqa: E402
+from tools.search.criteria import CONTRACT_TYPES, JOBSPY_WARNING, SENIORITY_LEVELS, ConfigError, Criteria  # noqa: E402
+from tools.privacy.pii_check import PIIDetected  # noqa: E402
+from tools.applications.review_gate import ReviewError, format_changes_table, open_blocking  # noqa: E402
+from tools.applications.tracker import Tracker  # noqa: E402
+from tools.privacy.vault import ConsentRequired, VaultError  # noqa: E402
 
 HOME = Path(os.environ.get("JOB_SWARM_HOME") or Path.cwd())
 load_dotenv(HOME / ".env")  # API keys; never committed

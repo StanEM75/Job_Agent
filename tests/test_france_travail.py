@@ -12,7 +12,7 @@ from tools.collectors.france_travail import (
     parse_offer,
     resolve_commune,
 )
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 OFFER = {
     "id": "123ABCD", "intitule": "Data Scientist", "description": "<p>Build models</p>",

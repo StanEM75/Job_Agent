@@ -20,14 +20,14 @@ from datetime import date
 from typing import Callable
 
 from app.backends import Backend
-from tools.anonymizer import Anonymizer, save_mapping
+from tools.privacy.anonymizer import Anonymizer, save_mapping
 from tools.collectors.collect import CollectionResult, collect_all
-from tools.config import Criteria
-from tools.pii_check import assert_no_pii
-from tools.review_gate import LABELS, validate_choice
-from tools.selection import apply_hard_filters
-from tools.tracker import Tracker
-from tools.vault import ConsentRequired, Vault
+from tools.search.criteria import Criteria
+from tools.privacy.pii_check import assert_no_pii
+from tools.applications.review_gate import LABELS, validate_choice
+from tools.search.selection import apply_hard_filters
+from tools.applications.tracker import Tracker
+from tools.privacy.vault import ConsentRequired, Vault
 
 CONSENT_SCOPE = "cv_parsing"
 

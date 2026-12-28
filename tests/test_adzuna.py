@@ -5,7 +5,7 @@ import pytest
 
 from tools.collectors.adzuna import PAGE_SIZE, collect_adzuna, parse_result
 from tools.collectors.base import CollectorError, RateLimited, make_client
-from tools.config import Criteria
+from tools.search.criteria import Criteria
 
 RESULT = {
     "id": "123", "title": "Data <b>Scientist</b>", "description": "Snippet &amp; more...",

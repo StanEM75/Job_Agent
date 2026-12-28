@@ -1,6 +1,6 @@
 import pytest
 
-from tools.config import ConfigError, Criteria, collect_interactive
+from tools.search.criteria import ConfigError, Criteria, collect_interactive
 
 
 def make(**kw):

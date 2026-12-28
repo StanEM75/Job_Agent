@@ -256,7 +256,7 @@ def create_anthropic_specialists() -> None:
 
     (ROOT / ".specialist_ids.json").write_text(json.dumps(specialist_ids, indent=2))
     print(f"\nSaved {len(specialist_ids)} specialist IDs to .specialist_ids.json")
-    print("Next: python tools/upload_skills.py")
+    print("Next: python -m tools.legacy_anthropic.upload_skills")
 
 
 def main() -> None:

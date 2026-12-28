@@ -2,9 +2,9 @@ from datetime import date
 
 import pytest
 
-from tools.config import Criteria
-from tools.selection import apply_hard_filters, top_n, total_score
-from tools.tracker import Tracker
+from tools.search.criteria import Criteria
+from tools.search.selection import apply_hard_filters, top_n, total_score
+from tools.applications.tracker import Tracker
 
 OK = {"skills": 30, "seniority": 15, "location_contract": 10, "sector_interest": 10, "compensation": 5}
 

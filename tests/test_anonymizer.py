@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from tools.anonymizer import Anonymizer, load_mapping, save_mapping
-from tools.pii_check import PIIDetected, find_pii
-from tools.vault import ConsentRequired, Vault
+from tools.privacy.anonymizer import Anonymizer, load_mapping, save_mapping
+from tools.privacy.pii_check import PIIDetected, find_pii
+from tools.privacy.vault import ConsentRequired, Vault
 
 CV = """John Smith
 Senior Data Scientist
@@ -141,7 +141,7 @@ def test_repr_never_leaks_values():
 
 def test_fails_closed_if_something_survives(monkeypatch):
     """If redaction misses an identifier, anonymize() raises instead of returning it."""
-    import tools.anonymizer as mod
+    import tools.privacy.anonymizer as mod
 
     monkeypatch.setattr(mod, "_EMAIL", __import__("re").compile(r"(?!)"))  # disable email redaction
     with pytest.raises(PIIDetected):
@@ -151,7 +151,7 @@ def test_fails_closed_if_something_survives(monkeypatch):
 def test_exception_message_does_not_contain_identifier(monkeypatch):
     import re
 
-    import tools.anonymizer as mod
+    import tools.privacy.anonymizer as mod
 
     monkeypatch.setattr(mod, "_EMAIL", re.compile(r"(?!)"))
     with pytest.raises(PIIDetected) as exc:
