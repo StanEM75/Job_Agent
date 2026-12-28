@@ -66,10 +66,28 @@ limits, rate-limit handling and credential checks. Live APIs remain untested.
 
 ## Live mode
 
+Dependencies are defined in `pyproject.toml`; use `uv sync` (there is no
+separate requirements file).
+
+Create a local `.env` file in the repository root and fill in only the values
+needed for your chosen backend and job sources. Do not commit the file.
+
+```dotenv
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+FRANCE_TRAVAIL_CLIENT_ID=
+FRANCE_TRAVAIL_CLIENT_SECRET=
+ADZUNA_APP_ID=
+ADZUNA_APP_KEY=
+```
+
+The optional model overrides are `OPENAI_MODEL_FAST`, `OPENAI_MODEL_BALANCED`
+and `OPENAI_MODEL_STRONG`. Defaults are defined in `create_specialists.py`.
+
 ### OpenAI Live mode
 
-1. Copy `.env.example` to `.env` and set `OPENAI_API_KEY` and the credentials
-   for the job collectors you use (France Travail, Adzuna).
+1. Set `OPENAI_API_KEY` in your local `.env` and the credentials for the
+   job collectors you use (France Travail, Adzuna).
 2. Run `uv sync` and `uv run streamlit run app/streamlit_app.py`.
 3. Select **Live (OpenAI)**, save criteria and explicitly validate the anonymized CV.
 
@@ -91,12 +109,12 @@ uv run python create_specialists.py
 uv run python create_coordinator.py
 ```
 
-These commands make no model calls. Model overrides are in `.env.example`
-(export them or load the environment before building).
+These commands make no model calls. Export optional model overrides or load
+the environment before building.
 
 ### Legacy Anthropic Live mode (optional)
 
-1. `cp .env.example .env` and fill in `ANTHROPIC_API_KEY`, France Travail (`FRANCE_TRAVAIL_CLIENT_ID`/`_SECRET`) and Adzuna (`ADZUNA_APP_ID`/`_KEY`) credentials. Multi-agent on Managed Agents is a research preview: your workspace may need access.
+1. In your local `.env`, fill in `ANTHROPIC_API_KEY`, France Travail (`FRANCE_TRAVAIL_CLIENT_ID`/`_SECRET`) and Adzuna (`ADZUNA_APP_ID`/`_KEY`) credentials. Multi-agent on Managed Agents is a research preview: your workspace may need access.
 2. Create the cloud resources, in this order:
    ```bash
    uv run python create_specialists.py --provider anthropic
@@ -125,7 +143,7 @@ The Claude Code hook calls the same checker.
 
 The checker refuses private runtime paths, literal shell references to CV-like
 documents, identified PII in CV-like edits, and nonempty credential assignments
-in the environment template. To check for your own name or aliases, export
+in any local environment template. To check for your own name or aliases, export
 `JOB_SWARM_KNOWN_IDENTITY` as a semicolon-separated list in your local
 environment. Do not commit the list.
 
@@ -144,7 +162,7 @@ git config core.hooksPath .githooks
 
 This blocks staged private paths (including all `outputs/` files), PII in
 CV-like documents, configured identity strings in staged text, and nonempty
-credential assignments in `.env.example`. It also refuses uninspectable binary
+credential assignments in any staged environment template. It also refuses uninspectable binary
 CV-like files. These checks are heuristic, not a sandbox or secret scanner:
 computed shell paths, other tools, unrecognized document names, new secrets
 and direct remote commits can bypass them. Keep the runtime vault and PII
@@ -196,7 +214,7 @@ real CVs are needed.
 ## Privacy and safety rules
 
 - CV and master CV live only in the local encrypted vault; retention 90 days by default; "Delete all my data" in the app.
-- Never commit personal data or credentials: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env` variants (except the template) and agent ID files are git-ignored.
+- Never commit personal data or credentials: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env` and its variants and agent ID files are git-ignored.
 - JobSpy (LinkedIn, Indeed) is off unless you accept the warning; guest mode, low volume, stops at the first 429.
 - No agent has any way to send or submit an application.
 - Name detection is not pattern-based: give your name so it can be anonymized.
