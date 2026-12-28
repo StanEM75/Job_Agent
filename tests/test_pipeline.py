@@ -239,3 +239,37 @@ def test_missing_critic_review_blocks_application(ready):
     with pytest.raises(PipelineError, match="Critic review"):
         ready.prepare("demo:1")
     assert not ready.applications
+
+
+def test_collection_report_preserved_before_scoring(ready):
+    from tools.collectors.base import Posting
+    from tools.collectors.collect import CollectionResult
+
+    raw = DEMO_POSTINGS[0]
+    posting = Posting(id=raw["id"], title=raw["title"], company=raw["company"],
+                      location=raw["location"], url=raw["url"], date_posted=None,
+                      description=raw["description"], source="demo")
+    dropped = [{"id": "duplicate:1", "reason": "duplicate"}]
+    ready.collector = lambda c: CollectionResult(
+        [posting], dropped, {"france_travail": "ok", "adzuna": "rate_limited"})
+    assert ready.search()
+    assert ready.collection_sources == {"france_travail": "ok", "adzuna": "rate_limited"}
+    assert dropped[0] in ready.eliminated
+
+
+def test_empty_collection_does_not_call_agents(ready):
+    from tools.collectors.collect import CollectionResult
+
+    class NoCalls:
+        def evaluate(self, *_a):
+            pytest.fail("No agent call on empty collection")
+
+    ready.backend = NoCalls()
+    ready.collector = lambda c: CollectionResult(
+        [], [{"id": "old:1", "reason": "older than 30 days"}], {"adzuna": "ok"})
+    assert ready.search() == []
+    assert ready.collection_sources == {"adzuna": "ok"}
+    assert ready.eliminated == [{"id": "old:1", "reason": "older than 30 days"}]
+    assert ready.search(postings=[]) == []
+    assert ready.collection_sources == {}
+    assert ready.eliminated == []

@@ -2,7 +2,7 @@
 
 ## Project
 
-Job Search Swarm: a coordinator agent plus specialist sub-agents (Scout, Evaluator, Sorter, Investigator, Writer, Critic) with the OpenAI Agents SDK Live backend and an optional legacy Claude Managed Agents backend. It finds job postings, scores them and prepares application files that the user reviews and sends. The system never sends anything itself.
+Job Search Swarm: a coordinator agent plus specialist sub-agents (Evaluator, Sorter, Investigator, Writer, Critic) with the OpenAI Agents SDK Live backend and an optional legacy Claude Managed Agents backend. Deterministic Python collectors find job postings; the agents score them and prepares application files that the user reviews and sends. The system never sends anything itself.
 
 ## Language rule
 
@@ -38,6 +38,6 @@ Do not mix languages inside a file. No accented characters in source code except
 ## Conventions
 
 - Security guarantees (consent, vault access, deletion) are enforced in code, not in prompts.
-- Deterministic work (CSV tracking, score arithmetic, date logic) is code, not an LLM agent.
+- Deterministic work (job collection, CSV tracking, score arithmetic, date logic) is code, not an LLM agent.
 - Every new module comes with tests in `tests/`.
 - Keep runtime instructions in `skills/*/SKILL.md` provider-neutral and consistent with the backend JSON contracts.

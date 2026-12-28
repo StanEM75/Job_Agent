@@ -21,7 +21,7 @@ from typing import Callable
 
 from app.backends import Backend
 from tools.anonymizer import Anonymizer, save_mapping
-from tools.collectors.collect import collect_all
+from tools.collectors.collect import CollectionResult, collect_all
 from tools.config import Criteria
 from tools.pii_check import assert_no_pii
 from tools.review_gate import LABELS, validate_choice
@@ -36,8 +36,8 @@ class PipelineError(Exception):
     pass
 
 
-def default_collector(criteria: Criteria) -> list[dict]:
-    return collect_all(criteria).to_dict()["postings"]
+def default_collector(criteria: Criteria) -> CollectionResult:
+    return collect_all(criteria)
 
 
 class Pipeline:
@@ -49,7 +49,7 @@ class Pipeline:
         *,
         known_identity: list[str],
         tracker: Tracker | None = None,
-        collector: Callable[[Criteria], list[dict]] = default_collector,
+        collector: Callable[[Criteria], CollectionResult | list[dict]] = default_collector,
     ) -> None:
         self.vault, self.backend, self.criteria = vault, backend, criteria
         self.identity = [n for n in known_identity if n.strip()]
@@ -58,6 +58,7 @@ class Pipeline:
         self.anonymizer = Anonymizer(self.identity)
         self.master_cv_id: str | None = None
         self.master_cv_validated = False
+        self.collection_sources: dict[str, str] = {}
         self.postings: dict[str, dict] = {}
         self.digest: list[dict] = []
         self.eliminated: list[dict] = []
@@ -108,6 +109,7 @@ class Pipeline:
         return {**p, "description": scrub.anonymize(p.get("description", ""))}
 
     def _reset_search(self) -> None:
+        self.collection_sources = {}
         self.postings = {}
         self.digest = []
         self.eliminated = []
@@ -119,9 +121,14 @@ class Pipeline:
         master_cv = self.master_cv
         self._reset_search()
         raw = postings if postings is not None else self.collector(self.criteria)
+        collection_dropped = []
+        if isinstance(raw, CollectionResult):
+            self.collection_sources = raw.sources.copy()
+            collection_dropped = raw.dropped.copy()
+            raw = [p.to_dict() for p in raw.postings]
         self.postings = {p["id"]: self._sanitize_posting(p) for p in raw}
         if not self.postings:
-            self.digest, self.eliminated = [], []
+            self.digest, self.eliminated = [], collection_dropped
             return []
 
         criteria = asdict(self.criteria)
@@ -142,7 +149,7 @@ class Pipeline:
             eliminated += [d for d in result.get("dropped", []) if isinstance(d, dict)]
             eliminated += [{"id": i, "reason": "not kept by the Sorter"} for i in by_id if i not in order and i not in
                            {d.get("id") for d in result.get("dropped", []) if isinstance(d, dict)}]
-        self.eliminated = eliminated
+        self.eliminated = collection_dropped + eliminated
         self.digest = [
             {"offer_id": s["offer_id"], "rank": n + 1, "total": s["total"], "justification": s["justification"],
              "unknowns": s.get("unknowns", []), **{k: self.postings[s["offer_id"]].get(k, "")

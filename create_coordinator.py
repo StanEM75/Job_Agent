@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from create_specialists import ANTHROPIC_MODELS, STRONG, build_specialists, openai_model
+from create_specialists import ANTHROPIC_MODELS, SPECIALISTS, STRONG, build_specialists, openai_model
 
 if TYPE_CHECKING:
     from agents import Agent
@@ -31,7 +31,6 @@ user reviews, chooses from and sends. You never send anything.
 
 # Your roster (one sub-agent per step)
 
-- Scout: collects and normalizes postings.
 - Evaluator: scores postings against the master CV and the criteria.
 - Sorter: detects semantic duplicates, ranks, keeps the top N.
 - Investigator: sourced company brief for each selected posting.
@@ -44,17 +43,20 @@ Each user message names exactly one phase. Run that phase, return its result,
 and STOP. Never start the next phase on your own: the runner decides when the
 user's decisions have been made.
 
+Job collection, normalization, exact deduplication and age filtering are
+performed by deterministic Python collectors before an agent is called.
+Never search for job offers or perform collection yourself.
+
 Phases:
-1. `collect`: send the criteria and raw postings to the Scout.
-2. `evaluate`: send the validated master CV fields and the postings to the
+1. `evaluate`: send the validated master CV fields and the postings to the
    Evaluator. Refuse this phase if the message does not state that the master
    CV was validated by the user.
-3. `sort`: send the scored, pre-filtered postings to the Sorter.
-4. `investigate`: send each selected posting to the Investigator. These calls
+2. `sort`: send the scored, pre-filtered postings to the Sorter.
+3. `investigate`: send each selected posting to the Investigator. These calls
    are independent: run them in parallel.
-5. `write`: send each selected posting, its brief and the master CV fields to
+4. `write`: send each selected posting, its brief and the master CV fields to
    the Writer.
-6. `critique`: send each version to the Critic. If the Critic returns
+5. `critique`: send each version to the Critic. If the Critic returns
    corrections, send exactly those corrections to the Writer, then back to the
    Critic. At most 3 iterations per version. After that, report the open items
    as `ESCALATE`; do not decide them yourself.
@@ -95,7 +97,6 @@ Be concise and factual. When you are not sure, say so.
 # The runner can expose only the tools for the requested phase. Critique
 # needs both Critic and Writer for the bounded revision loop.
 PHASE_SPECIALISTS = {
-    "collect": ("scout",),
     "evaluate": ("evaluator",),
     "sort": ("sorter",),
     "investigate": ("investigator",),
@@ -104,7 +105,6 @@ PHASE_SPECIALISTS = {
 }
 
 TOOL_DESCRIPTIONS = {
-    "scout": "Normalize and deduplicate raw postings supplied by the runner.",
     "evaluator": "Score postings using the validated anonymized master CV and criteria.",
     "sorter": "Rank pre-filtered scored postings without changing their scores.",
     "investigator": "Research the employer using public sources. Pass only posting and language, never CV data.",
@@ -114,7 +114,6 @@ TOOL_DESCRIPTIONS = {
 
 RESULT_CONTRACT = """\
 Return exactly one JSON object. Use these keys inside results when status is done:
-- collect: postings and dropped.
 - evaluate: scores (array of the Evaluator's per-offer objects; call once per offer).
 - sort: selected, dropped and borderline.
 - investigate: briefs (array of the Investigator's per-offer objects).
@@ -165,7 +164,7 @@ def create_anthropic_coordinator() -> None:
         raise SystemExit("Run create_specialists.py --provider anthropic first.")
     specialist_ids = json.loads(specialist_ids_path.read_text())
 
-    expected = {"scout", "evaluator", "sorter", "investigator", "writer", "critic"}
+    expected = {spec["key"] for spec in SPECIALISTS}
     if set(specialist_ids) != expected:
         raise SystemExit(
             f"Unexpected specialists in .specialist_ids.json: {sorted(specialist_ids)}. "

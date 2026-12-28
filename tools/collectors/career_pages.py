@@ -3,7 +3,7 @@ Career page collector, based on schema.org JobPosting structured data.
 
 Many career sites embed a JSON-LD `JobPosting` block for search engines. We read
 only that: it is deterministic and does not need a per-site scraper. Pages
-without it return nothing; the Scout agent can still open such a page itself.
+without it return nothing; no model-based fallback is used.
 """
 
 from __future__ import annotations
