@@ -35,6 +35,8 @@ Open http://localhost:8501, pick **Demo**, load the sample CV. The first CV anal
 
 ## Live mode
 
+The OpenAI Agents SDK dependency and `OPENAI_API_KEY` template are available in preparation for an OpenAI backend. The existing Live mode still uses Anthropic; configuring an OpenAI key alone does not enable it.
+
 1. `cp .env.example .env` and fill in `ANTHROPIC_API_KEY`, France Travail (`FRANCE_TRAVAIL_CLIENT_ID`/`_SECRET`) and Adzuna (`ADZUNA_APP_ID`/`_KEY`) credentials. Multi-agent on Managed Agents is a research preview: your workspace may need access.
 2. Create the cloud resources, in this order:
    ```bash
@@ -73,4 +75,4 @@ uv run pytest
 - No agent has any way to send or submit an application.
 - Name detection is not pattern-based: give your name so it can be anonymized.
 
-See `CLAUDE.md` for the project conventions (all code in English).
+See `AGENTS.md` for the project conventions (all code in English).
