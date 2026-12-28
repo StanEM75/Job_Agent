@@ -28,11 +28,11 @@ For `skills`, count must-have skills first, nice-to-haves second. A missing must
 
 ## Unknown information
 
-If the posting does not state something (salary, remote policy, contract), do not guess. Give a neutral score (50% of that dimension's max), add the item to `unknowns`, and say so in the justification.
+If the posting does not state something (salary, remote policy, contract), do not guess. Give a neutral score (50% of that dimension's max, rounded up to an integer), add the item to `unknowns`, and say so in the justification.
 
 ## Dealbreakers
 
-Check every dealbreaker, excluded sector and excluded employer from the criteria. List each one that the posting touches in `dealbreakers_hit`. Do not lower the numeric score for a dealbreaker; the Sorter handles elimination. Be precise: only list a dealbreaker if the posting text supports it, and quote the supporting words.
+Check every dealbreaker, excluded sector and excluded employer from the criteria. List each one that the posting touches in `dealbreakers_hit`. Do not lower the numeric score for a dealbreaker; the Python runner applies elimination before the Sorter. Be precise: only list a dealbreaker if the posting text supports it, and quote the supporting words.
 
 ## Output format (JSON, one object per offer)
 
@@ -46,7 +46,7 @@ Check every dealbreaker, excluded sector and excluded employer from the criteria
     "sector_interest": 0,
     "compensation": 0
   },
-  "justification": "Line 1: strongest reasons for the score. Line 2: main gaps or risks.",
+  "justification": "Line 1: strongest reasons for the score.\nLine 2: main gaps or risks.",
   "dealbreakers_hit": [],
   "unknowns": []
 }
@@ -54,6 +54,8 @@ Check every dealbreaker, excluded sector and excluded employer from the criteria
 
 Rules:
 
+- Return one plain JSON object, not Markdown, a code fence, or an array. Copy the supplied offer ID exactly.
+- `dealbreakers_hit` and `unknowns` are arrays of strings. Never echo personal identifiers in quoted evidence.
 - `justification` is exactly 2 lines, factual, no flattery, no superlatives.
 - Do not output a total: the runner computes the sum so the arithmetic is exact.
 - Each score is an integer within its max.

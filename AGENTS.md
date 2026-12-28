@@ -24,7 +24,7 @@ Do not mix languages inside a file. No accented characters in source code except
 - The CV and master CV live only in the encrypted local vault (`vault.py`). Never write their content to logs, error messages, temp files or git.
 - Storing a CV requires a recorded consent (`Vault.record_consent`). Never bypass `consent_scope`.
 - Anonymize the CV (name, email, phone, address) before sending anything to an API.
-- Personal files are git-ignored: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env`, agent ID files. Never commit them.
+- Personal files are git-ignored: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env`, agent ID files. Never commit them. Do not open private runtime files with coding tools or put real CVs in development prompts or fixtures. Use fictional data.
 - No tool for sending applications or clicking "Apply" is ever given to an agent.
 - JobSpy (LinkedIn, Indeed) stays disabled unless the user explicitly accepts the warning.
 
@@ -32,6 +32,7 @@ Do not mix languages inside a file. No accented characters in source code except
 
 - Install: `uv sync`
 - Tests: `uv run pytest`
+- Before committing: `python3 tools/dev_privacy.py --staged`. Review the Codex hook via `/hooks` and use the optional Git hook as described in README.
 - Python >= 3.13; use `uv add` for dependencies.
 
 ## Conventions
@@ -39,3 +40,4 @@ Do not mix languages inside a file. No accented characters in source code except
 - Security guarantees (consent, vault access, deletion) are enforced in code, not in prompts.
 - Deterministic work (CSV tracking, score arithmetic, date logic) is code, not an LLM agent.
 - Every new module comes with tests in `tests/`.
+- Keep runtime instructions in `skills/*/SKILL.md` provider-neutral and consistent with the backend JSON contracts.

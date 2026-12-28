@@ -1,0 +1,18 @@
+{
+  "description": "Development privacy checks for literal shell commands and patches.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$|^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/dev_privacy.py\" --hook codex",
+            "statusMessage": "Checking development privacy",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -36,11 +36,20 @@ Also mark changed passages in the version itself with `[[...]]` so the user sees
 
 ## Cover message
 
-Write a cover letter or hook message of **at most 200 words**, in the user's voice (use the style samples if provided, otherwise a plain professional tone). Same no-invention rules. Offer the three variants (A, B, C) only if the user asked for them.
+Write a cover letter or hook message of **at most 200 words**, in the user's voice (use the style samples if provided, otherwise a plain professional tone). Same no-invention rules. Return one shared cover message for versions A, B and C, not three separate messages. The runner reviews it against every CV version.
 
 ## Information you do not have
 
 If the posting requires data you do not have (salary expectations, availability, work authorization, notice period), do not guess. List it under `questions_for_user`.
+
+## Revision task
+
+When the runner supplies an existing application and `corrections_by_version`,
+apply only the listed corrections. Return the entire application with its
+original offer ID, all three versions and one shared cover message. Preserve
+each unaffected version (including its change table) exactly. Do not change
+the cover message unless a correction requires it. Update the changed version's
+table against the original master CV, not the previous draft.
 
 ## Output format
 
@@ -60,5 +69,7 @@ If the posting requires data you do not have (salary expectations, availability,
   "watch_points": []
 }
 ```
+
+Return one plain JSON object, not Markdown or a code fence. The three version keys are exactly A, B and C; `cv` and each change field are strings. `questions_for_user` and `watch_points` are arrays of strings. Keep placeholders unchanged. Copy the supplied offer ID exactly.
 
 Write the CV and message in the language requested by the user criteria.

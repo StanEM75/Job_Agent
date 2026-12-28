@@ -9,7 +9,7 @@ A coordinator agent plus six specialist sub-agents (Scout, Evaluator, Sorter, In
 | Local app (Streamlit), **Demo mode**                                          | Works, tested end to end with fictional data and simulated agents                      |
 | Vault, consent, anonymizer, PII checks, selection rules, tracker, review gate | Implemented and tested                                                                 |
 | Collectors (France Travail, Adzuna, RSS, career pages, JobSpy)                | Implemented, tested against mocked responses only. **Never run against the live APIs** |
-| Agents and skills (definitions, upload scripts)                               | OpenAI definitions available locally; neither provider validated live                                         |
+| Agents and skills (definitions, upload scripts)                               | Provider-neutral local skill contracts; both providers still unvalidated live                                         |
 | **Live mode** (real agents)                                                   | OpenAI connected and tested offline with mock models; **not validated against live APIs**                         |
 
 ## How it works
@@ -22,7 +22,7 @@ One phase per step, with the human decisions enforced **in code**, not in prompt
 4. **Applications**: company brief, three CV versions (A/B/C) with a before/after table, a Critic check. The app shows the risks first, then the change tables; you must confirm you read them, and a version with a blocking issue needs an explicit override.
 5. **Tracking**: `suivi.csv` with the follow-up date at D+7.
 
-Anything sent to an AI service is checked for personal identifiers first (fail closed). Real identity is put back locally, only in the documents you download.
+Application payloads are checked for known personal identifiers before model calls (fail closed). Real identity is put back locally, only in the documents you download.
 
 ## Quick start (Demo, no API key)
 
@@ -63,7 +63,7 @@ uv run python create_coordinator.py
 These commands make no model calls. Model overrides are in `.env.example`
 (export them or load the environment before building).
 
-### Existing Anthropic Live mode
+### Legacy Anthropic Live mode (optional)
 
 1. `cp .env.example .env` and fill in `ANTHROPIC_API_KEY`, France Travail (`FRANCE_TRAVAIL_CLIENT_ID`/`_SECRET`) and Adzuna (`ADZUNA_APP_ID`/`_KEY`) credentials. Multi-agent on Managed Agents is a research preview: your workspace may need access.
 2. Create the cloud resources, in this order:
@@ -77,14 +77,58 @@ These commands make no model calls. Model overrides are in `.env.example`
 
 Model IDs in `create_specialists.py` / `create_coordinator.py` should be checked against your workspace.
 
+## Skills and developer tooling
+
+The four `skills/*/SKILL.md` files are provider-neutral runtime instructions.
+OpenAI agents read them directly at construction time; the optional Anthropic
+uploader uses the same skill-to-agent mapping. These are application skills,
+not automatically installed Codex development skills. Their JSON examples are
+tested against the OpenAI backend contracts.
+
+For development with Codex, `AGENTS.md` contains the repository conventions.
+A trusted project can load `.codex/hooks.json`; review and trust the hook in
+Codex with `/hooks` before relying on it. It checks literal shell commands
+and added patch content with the shared `tools/dev_privacy.py` checker.
+The Claude Code hook calls the same checker.
+
+The checker refuses private runtime paths, literal shell references to CV-like
+documents, identified PII in CV-like edits, and nonempty credential assignments
+in the environment template. To check for your own name or aliases, export
+`JOB_SWARM_KNOWN_IDENTITY` as a semicolon-separated list in your local
+environment. Do not commit the list.
+
+Before committing, scan the staged Git blobs:
+
+```bash
+python3 tools/dev_privacy.py --staged
+```
+
+Optionally install the repository's pre-commit hook (review any existing
+`core.hooksPath` first; this command replaces that setting):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+This blocks staged private paths (including all `outputs/` files), PII in
+CV-like documents, configured identity strings in staged text, and nonempty
+credential assignments in `.env.example`. It also refuses uninspectable binary
+CV-like files. These checks are heuristic, not a sandbox or secret scanner:
+computed shell paths, other tools, unrecognized document names, new secrets
+and direct remote commits can bypass them. Keep the runtime vault and PII
+gates enabled and never put actual CVs or credentials in development prompts,
+fixtures or repository files.
+
 ## Layout
 
 ```
 app/                  Streamlit UI, pipeline (phases + decision points), backends (demo / live)
-tools/                vault, anonymizer, pii_check, selection, tracker, review_gate, config
+tools/                vault, anonymizer, PII checks, development privacy, selection, tracker, review gate
 tools/collectors/     France Travail, Adzuna, RSS, career pages (JSON-LD), JobSpy (off by default)
 skills/               scoring-grid, cv-tailoring, company-brief, critic-checklist
-.claude/              project hook that blocks CV-like files containing personal identifiers
+.codex/               Codex project privacy hook
+.claude/              optional legacy Claude Code privacy hook
+.githooks/            optional staged-content privacy check
 create_*.py           build OpenAI agents or provision legacy Managed Agents
 tests/                pytest suite
 ```
@@ -95,10 +139,15 @@ tests/                pytest suite
 uv run pytest
 ```
 
+The suite covers both agent builders, skill JSON contracts, the OpenAI runner
+with fake model responses, the Streamlit Demo flow, development hooks and an
+actual Git pre-commit rejection in a disposable repository. No API keys or
+real CVs are needed.
+
 ## Privacy and safety rules
 
 - CV and master CV live only in the local encrypted vault; retention 90 days by default; "Delete all my data" in the app.
-- Nothing personal is committed: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env` and agent ID files are git-ignored.
+- Never commit personal data or credentials: `.vault/`, `criteria.json`, `suivi.csv`, `outputs/`, `.env` variants (except the template) and agent ID files are git-ignored.
 - JobSpy (LinkedIn, Indeed) is off unless you accept the warning; guest mode, low volume, stops at the first 429.
 - No agent has any way to send or submit an application.
 - Name detection is not pattern-based: give your name so it can be anonymized.

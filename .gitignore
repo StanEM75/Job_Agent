@@ -1,9 +1,11 @@
-# Données personnelles : ne jamais committer
+# Personal data: never commit
 .vault/
 criteria.json
 suivi.csv
 outputs/
 .env
+.env.*
+!.env.example
 .specialist_ids.json
 .coordinator_id
 .environment_id

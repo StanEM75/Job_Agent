@@ -12,6 +12,7 @@ Usage (from any directory):
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from anthropic import Anthropic
@@ -19,17 +20,17 @@ from anthropic.lib import files_from_dir
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from create_specialists import SPECIALIST_SKILLS  # noqa: E402
+
 SKILLS_DIR = ROOT / "skills"
 SPECIALIST_IDS_PATH = ROOT / ".specialist_ids.json"
 SKILL_IDS_PATH = ROOT / ".skill_ids.json"
 
 # Map skill directory name -> specialist key that should get it
-SKILL_TO_SPECIALIST = {
-    "scoring-grid": "evaluator",
-    "cv-tailoring": "writer",
-    "company-brief": "investigator",
-    "critic-checklist": "critic",
-}
+SKILL_TO_SPECIALIST = {skill: specialist for specialist, skill in SPECIALIST_SKILLS.items()}
 
 
 def main() -> None:
