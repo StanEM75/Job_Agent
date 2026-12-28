@@ -1,13 +1,12 @@
 import json
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
 from tools.privacy.pii_check import PIIDetected, assert_no_pii, find_pii
+from tests import ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude" / "hooks" / "check_pii.py"
 
 
@@ -123,7 +122,7 @@ def test_hook_allows_anonymized_content():
     assert r.returncode == 0
 
 
-@pytest.mark.parametrize("path", ["tests/test_x.py", "skills/cv-tailoring/SKILL.md", "README.md", "config.py"])
+@pytest.mark.parametrize("path", ["tests/privacy/test_x.py", "skills/cv-tailoring/SKILL.md", "README.md", "config.py"])
 def test_hook_ignores_out_of_scope_paths(path):
     r = run_hook({"file_path": str(ROOT / path), "content": "john.smith@gmail.com"})
     assert r.returncode == 0

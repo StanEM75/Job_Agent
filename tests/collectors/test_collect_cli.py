@@ -6,7 +6,7 @@ import dotenv
 import httpx
 import pytest
 
-from tests.test_collect_all import EXTRA, TODAY, adzuna_result, criteria, router
+from tests.collectors.helpers import EXTRA, TODAY, adzuna_result, criteria, router
 from tools.collectors import collect
 
 
