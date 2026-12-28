@@ -135,8 +135,9 @@ def test_hook_blocks_known_identity_from_env():
     assert r.returncode == 2
 
 
-def test_hook_does_not_block_on_garbage_payload():
+def test_hook_blocks_on_garbage_payload():
     import os
     r = subprocess.run([sys.executable, str(HOOK)], input="not json", text=True,
                        capture_output=True, env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)})
-    assert r.returncode == 0
+    assert r.returncode == 2
+    assert "Malformed" in r.stderr

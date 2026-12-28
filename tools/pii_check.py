@@ -4,8 +4,8 @@ Heuristic detector for personal identifiers in CV text.
 Used in two places:
 - as a runtime gate in the runner: nothing leaves the machine if `assert_no_pii`
   fails on the text about to be sent to an API;
-- by the Claude Code hook `.claude/hooks/check_pii.py`, which blocks writing
-  CV-like content with identifiers into the repository.
+- by the shared development checker (`tools/dev_privacy.py`), used by
+  Codex and Claude Code hooks and the optional Git pre-commit hook.
 
 Findings report only the KIND and the LINE of a match, never the matched text,
 so that the check itself cannot leak personal data into logs or error messages.
