@@ -101,3 +101,9 @@ def collect_career_pages(urls: list[str], client: httpx.Client | None = None) ->
         response = safe_request(client, "GET", url)
         postings.extend(parse_page(response.text, url))
     return postings
+
+
+if __name__ == "__main__":
+    from tools.collectors.collect import main
+
+    raise SystemExit(main(default_source="career_pages"))

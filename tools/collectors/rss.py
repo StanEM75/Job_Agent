@@ -51,3 +51,9 @@ def collect_rss(feed_urls: list[str], client: httpx.Client | None = None) -> lis
         response = safe_request(client, "GET", url)
         postings.extend(parse_feed(response.content, feed_name=url.split("/")[2] if "//" in url else ""))
     return postings
+
+
+if __name__ == "__main__":
+    from tools.collectors.collect import main
+
+    raise SystemExit(main(default_source="rss"))

@@ -95,3 +95,9 @@ def collect_jobspy(
             raise CollectorError(f"JobSpy stopped on its first error ({type(exc).__name__}).") from None
         postings.extend(parse_row(r) for r in rows)
     return postings
+
+
+if __name__ == "__main__":
+    from tools.collectors.collect import main
+
+    raise SystemExit(main(default_source="jobspy"))
