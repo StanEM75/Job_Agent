@@ -18,6 +18,8 @@ from typing import Callable, Iterable
 
 import httpx
 
+from tools.collectors.enrichment import extract_metadata
+
 MAX_DESCRIPTION_CHARS = 6000
 USER_AGENT = "job-search-swarm/0.1"  # generic on purpose: no personal contact details
 DEFAULT_TIMEOUT = 20.0
@@ -47,6 +49,7 @@ class Posting:
     def to_dict(self) -> dict:
         d = asdict(self)
         d["date_posted"] = self.date_posted.isoformat() if self.date_posted else None
+        d.update(extract_metadata(self.title, self.description))
         return d
 
 

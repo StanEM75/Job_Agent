@@ -74,6 +74,33 @@ only its corresponding file when `--output-dir` is set. No source is queried
 twice. The internal Python API keeps typed postings for the application; it
 does not create files unless the CLI export is requested.
 
+### Common posting schema
+
+Every normalized posting from every collector includes its original fields
+(ID, title, company, location, URL, publication date, description, source,
+salary and contract), plus the following deterministic enrichment fields:
+
+```json
+{
+  "technologies": ["Azure", "dbt", "Snowflake"],
+  "programming_languages": ["Python", "SQL"],
+  "skills": ["CI/CD", "Data Modeling", "ETL"],
+  "seniority": "Senior",
+  "experience_years_min": 5,
+  "remote_policy": "Hybrid"
+}
+```
+
+All six keys are always present in both individual and consolidated JSON
+reports and in postings passed to the evaluator. Extraction uses title and
+description only, with an extensible keyword/alias vocabulary in
+`tools/collectors/enrichment.py`. Seniority is matched in the title; experience
+and remote policy require explicit wording. Unknown or conflicting information
+is represented as `null`. Keyword mentions are not necessarily requirements;
+the source description remains authoritative. Adzuna snippets and other
+incomplete descriptions may omit relevant skills. No additional API/LLM calls
+are made.
+
 Exit codes: 0 = all attempted sources succeeded; 1 = partial result;
 2 = invalid criteria, export error or no source succeeded. No LLM is called.
 
