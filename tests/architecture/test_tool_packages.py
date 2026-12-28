@@ -8,7 +8,7 @@ from tests import ROOT
 def test_tools_are_grouped_in_packages():
     root = ROOT / "tools"
     assert {p.name for p in root.glob("*.py")} == {"__init__.py"}
-    for package in ("privacy", "search", "collectors", "applications", "legacy_anthropic"):
+    for package in ("privacy", "search", "collectors", "applications", "legacy_anthropic", "storage"):
         assert (root / package / "__init__.py").is_file()
 
 
