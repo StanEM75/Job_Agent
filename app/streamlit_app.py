@@ -26,6 +26,7 @@ from dotenv import load_dotenv  # noqa: E402
 
 import tools.vault as vault_mod  # noqa: E402
 from app.backends import DEMO_POSTINGS, SAMPLE_RAW_CV, BackendError, FakeBackend, ManagedBackend  # noqa: E402
+from app.openai_backend import OpenAIBackend  # noqa: E402
 from app.pipeline import Pipeline, PipelineError  # noqa: E402
 from tools.config import CONTRACT_TYPES, JOBSPY_WARNING, SENIORITY_LEVELS, ConfigError, Criteria  # noqa: E402
 from tools.pii_check import PIIDetected  # noqa: E402
@@ -63,14 +64,29 @@ S.setdefault("pipe", None)
 S.setdefault("anonymized", None)
 S.setdefault("deliverables", {})
 
+
+def reset_pipeline() -> None:
+    S.pipe = None
+    S.anonymized = None
+    S.deliverables = {}
+    S.pop("cv_anon", None)
+
+
 # ---------------------------------------------------------------------- sidebar
 with st.sidebar:
     st.title("Job Search Swarm")
-    mode = st.radio("Mode", ["Demo", "Live"], help="Demo uses fictional data and makes no API call.")
+    mode = st.radio("Mode", ["Demo", "Live (OpenAI)", "Live (Anthropic)"],
+                    help="Demo uses fictional data and makes no API call.")
+    if S.get("active_mode") != mode:
+        reset_pipeline()
+        S.pop("cv_consent", None)
+        S.active_mode = mode
     if mode == "Demo":
         st.warning("DEMO: fictional postings and simulated agents. Nothing is sent anywhere.")
+    elif mode == "Live (OpenAI)":
+        st.info("OPENAI LIVE: needs OPENAI_API_KEY and job API keys in .env. No cloud agent IDs needed.")
     else:
-        st.info("LIVE: needs ANTHROPIC_API_KEY, .coordinator_id, .environment_id and job API keys in .env.")
+        st.info("ANTHROPIC LIVE (legacy): needs ANTHROPIC_API_KEY, .coordinator_id, .environment_id and job API keys in .env.")
     st.caption("This tool never sends an application. You review, choose and send yourself.")
     st.divider()
     if st.button("Delete all my data", help="Removes the encrypted CV, mapping and tracking file."):
@@ -116,7 +132,8 @@ with tab_criteria:
                 languages=split(languages), max_dossiers=int(maxd), min_score=int(min_score), max_age_days=int(age),
                 jobspy_enabled=jobspy).validate()
             S.criteria.save(HOME / "criteria.json")
-            S.pipe = None
+            reset_pipeline()
+            S.pop("cv_consent", None)
             st.success("Criteria saved.")
         except ConfigError as exc:
             st.error(str(exc))
@@ -133,13 +150,21 @@ with tab_cv:
         consent = st.checkbox(CONSENT_TEXT, key="cv_consent")
         if st.button("Analyze my CV", key="cv_go"):
             try:
-                if S.pipe is None:
-                    backend = FakeBackend() if mode == "Demo" else ManagedBackend(S.criteria.languages[0])
-                    collector = (lambda c: DEMO_POSTINGS) if mode == "Demo" else None
-                    kwargs = {"collector": collector} if collector else {}
-                    S.pipe = Pipeline(get_vault(), backend, S.criteria, known_identity=[name],
-                                      tracker=Tracker(HOME / "suivi.csv"), **kwargs)
-                S.anonymized = S.pipe.ingest_cv(raw, consent)
+                reset_pipeline()
+                if not consent:
+                    raise ConsentRequired("Explicit consent is required.")
+                language = next(iter(S.criteria.languages), "English")
+                if mode == "Demo":
+                    backend = FakeBackend()
+                elif mode == "Live (OpenAI)":
+                    backend = OpenAIBackend(language, known_identity=[name])
+                else:
+                    backend = ManagedBackend(language)
+                kwargs = {"collector": lambda c: DEMO_POSTINGS} if mode == "Demo" else {}
+                pipeline = Pipeline(get_vault(), backend, S.criteria, known_identity=[name],
+                                    tracker=Tracker(HOME / "suivi.csv"), **kwargs)
+                S.anonymized = pipeline.ingest_cv(raw, consent)
+                S.pipe = pipeline
             except ConsentRequired:
                 st.error("Without your explicit consent the CV is not read.")
             except (PipelineError, PIIDetected, VaultError, BackendError) as exc:
@@ -162,9 +187,10 @@ with tab_search:
     else:
         if st.button("Search and score offers", key="search_go"):
             try:
+                S.deliverables = {}
                 with st.spinner("Collecting, scoring, selecting..."):
                     pipe.search()
-            except (PipelineError, PIIDetected, BackendError) as exc:
+            except (PipelineError, PIIDetected, BackendError, VaultError) as exc:
                 st.error(str(exc))
         if pipe.digest:
             st.subheader("Selected offers")
@@ -194,7 +220,7 @@ with tab_apps:
                         with st.spinner("Company brief, 3 CV versions, critic check..."):
                             pipe.prepare(oid)
                         st.rerun()
-                    except (PipelineError, PIIDetected, BackendError) as exc:
+                    except (PipelineError, PIIDetected, BackendError, VaultError) as exc:
                         st.error(str(exc))
                 continue
 
@@ -236,7 +262,7 @@ with tab_apps:
             if st.button("Choose this version", key=f"choose_{oid}"):
                 try:
                     S.deliverables[oid] = pipe.choose(oid, label, confirmed=confirmed, override=override)
-                except ReviewError as exc:
+                except (ReviewError, VaultError) as exc:
                     st.error(str(exc))
             out = S.deliverables.get(oid)
             if out:
