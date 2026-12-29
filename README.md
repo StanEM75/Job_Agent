@@ -40,7 +40,7 @@ OpenAI/Anthropic API key. Save your criteria in the app, fill in the relevant
 job API credentials in your local environment, then run:
 
 ```bash
-uv run python -m tools.collectors.collect
+uv run python -m src.jobs_postings_collection.collect
 ```
 
 The script writes consolidated JSON to stdout with normalized `postings`,
@@ -49,7 +49,7 @@ To save individual JSON reports and the consolidated result in a git-ignored
 directory, run:
 
 ```bash
-uv run python -m tools.collectors.collect --output-dir outputs/collectors
+uv run python -m src.jobs_postings_collection.collect --output-dir outputs/collectors
 ```
 
 With the default two sources, this writes `adzuna.json`, `france_travail.json`
@@ -63,12 +63,12 @@ are not updated. Use a fresh output directory to keep runs separate.
 Each collector can also run independently, for example:
 
 ```bash
-uv run python -m tools.collectors.adzuna --output-dir outputs/collectors
-uv run python -m tools.collectors.france_travail --output-dir outputs/collectors
+uv run python -m src.jobs_postings_collection.adzuna --output-dir outputs/collectors
+uv run python -m src.jobs_postings_collection.france_travail --output-dir outputs/collectors
 ```
 
 The other modules are `rss`, `career_pages` and `jobspy_module`. Equivalently,
-use `python -m tools.collectors.collect --source adzuna` with `uv run`.
+use `python -m src.jobs_postings_collection.collect --source adzuna` with `uv run`.
 Single-source runs emit only the selected source's JSON on stdout and write
 only its corresponding file when `--output-dir` is set. No source is queried
 twice. The internal Python API keeps typed postings for the application; it
@@ -94,7 +94,7 @@ salary and contract), plus the following deterministic enrichment fields:
 All six keys are always present in both individual and consolidated JSON
 reports and in postings passed to the evaluator. Extraction uses title and
 description only, with an extensible keyword/alias vocabulary in
-`tools/collectors/enrichment.py`. Seniority is matched in the title; experience
+`src/jobs_postings_collection/enrichment.py`. Seniority is matched in the title; experience
 and remote policy require explicit wording. Unknown or conflicting information
 is represented as `null`. Keyword mentions are not necessarily requirements;
 the source description remains authoritative. Adzuna snippets and other
@@ -142,7 +142,7 @@ BQ_LOCATION=EU
 Collect and normalize offers, then validate the batch locally before writing:
 
 ```bash
-uv run python -m tools.collectors.collect --output-dir outputs/collectors
+uv run python -m src.jobs_postings_collection.collect --output-dir outputs/collectors
 uv run --extra bigquery python -m tools.storage.job_repository --input outputs/collectors/postings.json --dry-run
 uv run --extra bigquery python -m tools.storage.job_repository --input outputs/collectors/postings.json
 ```
@@ -276,15 +276,18 @@ fixtures or repository files.
 
 ## Layout
 
-Tools are grouped by responsibility. The privacy package contains code only;
-private runtime files retain their existing ignored locations.
+Deterministic job collection lives in `src/jobs_postings_collection/`,
+independent of agent tools and orchestration. Tools are grouped by responsibility.
+The privacy package contains code only; private runtime files retain their
+existing ignored locations.
 
 ```
 app/                  Streamlit UI, pipeline (phases + decision points), backends (demo / live)
+src/
+  jobs_postings_collection/  France Travail, Adzuna, RSS, career pages and JobSpy (off by default)
 tools/
   privacy/           encrypted vault, anonymizer, PII checks and developer privacy checker
   search/            search criteria and deterministic scoring/selection
-  collectors/        France Travail, Adzuna, RSS, career pages and JobSpy (off by default)
   storage/           optional incremental BigQuery repository for job postings
   applications/      user review gate and application tracker
   legacy_anthropic/  optional Anthropic environment and skill provisioning

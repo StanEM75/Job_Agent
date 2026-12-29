@@ -20,12 +20,12 @@ from pathlib import Path
 
 import httpx
 
-from tools.collectors.adzuna import collect_adzuna
-from tools.collectors.base import CollectorError, Posting, RateLimited, deduplicate, filter_by_age
-from tools.collectors.career_pages import collect_career_pages
-from tools.collectors.france_travail import collect_france_travail
-from tools.collectors.jobspy_module import collect_jobspy
-from tools.collectors.rss import collect_rss
+from src.jobs_postings_collection.adzuna import collect_adzuna
+from src.jobs_postings_collection.base import CollectorError, Posting, RateLimited, deduplicate, filter_by_age
+from src.jobs_postings_collection.career_pages import collect_career_pages
+from src.jobs_postings_collection.france_travail import collect_france_travail
+from src.jobs_postings_collection.jobspy_module import collect_jobspy
+from src.jobs_postings_collection.rss import collect_rss
 from tools.search.criteria import Criteria
 
 

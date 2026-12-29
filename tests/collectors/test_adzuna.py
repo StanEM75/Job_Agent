@@ -3,8 +3,8 @@ from datetime import date
 import httpx
 import pytest
 
-from tools.collectors.adzuna import PAGE_SIZE, collect_adzuna, parse_result
-from tools.collectors.base import CollectorError, RateLimited, make_client
+from src.jobs_postings_collection.adzuna import PAGE_SIZE, collect_adzuna, parse_result
+from src.jobs_postings_collection.base import CollectorError, RateLimited, make_client
 from tools.search.criteria import Criteria
 
 RESULT = {

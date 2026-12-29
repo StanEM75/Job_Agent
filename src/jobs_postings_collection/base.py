@@ -18,7 +18,7 @@ from typing import Callable, Iterable
 
 import httpx
 
-from tools.collectors.enrichment import extract_metadata
+from src.jobs_postings_collection.enrichment import extract_metadata
 
 MAX_DESCRIPTION_CHARS = 6000
 USER_AGENT = "job-search-swarm/0.1"  # generic on purpose: no personal contact details

@@ -14,7 +14,7 @@ from datetime import date
 import feedparser
 import httpx
 
-from tools.collectors.base import Posting, clean_text, make_client, safe_request
+from src.jobs_postings_collection.base import Posting, clean_text, make_client, safe_request
 
 
 def _entry_date(entry) -> date | None:
@@ -54,6 +54,6 @@ def collect_rss(feed_urls: list[str], client: httpx.Client | None = None) -> lis
 
 
 if __name__ == "__main__":
-    from tools.collectors.collect import main
+    from src.jobs_postings_collection.collect import main
 
     raise SystemExit(main(default_source="rss"))

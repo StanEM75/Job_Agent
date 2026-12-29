@@ -24,7 +24,7 @@ import time
 
 import httpx
 
-from tools.collectors.base import (
+from src.jobs_postings_collection.base import (
     CollectorError,
     Posting,
     Sleeper,
@@ -158,6 +158,6 @@ def collect_france_travail(
 
 
 if __name__ == "__main__":
-    from tools.collectors.collect import main
+    from src.jobs_postings_collection.collect import main
 
     raise SystemExit(main(default_source="france_travail"))

@@ -1,9 +1,9 @@
 import httpx
 import pytest
 
-from tools.collectors.base import CollectorError, RateLimited
-from tools.collectors.collect import collect_all
-from tools.collectors.jobspy_module import MAX_QUERIES, RESULTS_PER_QUERY, collect_jobspy, parse_row
+from src.jobs_postings_collection.base import CollectorError, RateLimited
+from src.jobs_postings_collection.collect import collect_all
+from src.jobs_postings_collection.jobspy_module import MAX_QUERIES, RESULTS_PER_QUERY, collect_jobspy, parse_row
 from tests.collectors.helpers import EXTRA, TODAY, adzuna_result, criteria, router
 
 def test_merges_sources_dedupes_and_filters_by_age():

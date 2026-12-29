@@ -4,7 +4,7 @@ from datetime import date
 import httpx
 import pytest
 
-from tools.collectors.base import (
+from src.jobs_postings_collection.base import (
     CollectorError,
     Posting,
     RateLimited,
@@ -15,8 +15,8 @@ from tools.collectors.base import (
     parse_date,
     safe_request,
 )
-from tools.collectors.career_pages import collect_career_pages, parse_page
-from tools.collectors.rss import collect_rss, parse_feed
+from src.jobs_postings_collection.career_pages import collect_career_pages, parse_page
+from src.jobs_postings_collection.rss import collect_rss, parse_feed
 
 
 def posting(**kw):

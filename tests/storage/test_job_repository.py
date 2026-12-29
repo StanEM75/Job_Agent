@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools.collectors.base import Posting
+from src.jobs_postings_collection.base import Posting
 from tools.storage.bigquery_client import BigQueryClient, BigQueryConfig, StorageError
 from tools.storage.job_repository import JobRepository, main, prepare_rows
 

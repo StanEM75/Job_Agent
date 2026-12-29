@@ -21,7 +21,7 @@ from typing import Callable
 
 from app.backends import Backend
 from tools.privacy.anonymizer import Anonymizer, save_mapping
-from tools.collectors.collect import CollectionResult, collect_all
+from src.jobs_postings_collection.collect import CollectionResult, collect_all
 from tools.search.criteria import Criteria
 from tools.privacy.pii_check import assert_no_pii
 from tools.applications.review_gate import LABELS, validate_choice

@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from tools.collectors.adzuna import parse_result
-from tools.collectors.career_pages import parse_page
-from tools.collectors.enrichment import extract_metadata
-from tools.collectors.france_travail import parse_offer
-from tools.collectors.jobspy_module import parse_row
-from tools.collectors.rss import parse_feed
+from src.jobs_postings_collection.adzuna import parse_result
+from src.jobs_postings_collection.career_pages import parse_page
+from src.jobs_postings_collection.enrichment import extract_metadata
+from src.jobs_postings_collection.france_travail import parse_offer
+from src.jobs_postings_collection.jobspy_module import parse_row
+from src.jobs_postings_collection.rss import parse_feed
 
 TITLE = "Senior Analytics Engineer (Hybrid)"
 DESCRIPTION = "Minimum 5 years of experience. Python, SQL, Snowflake, dbt and Azure. Data modeling, ETL, CI/CD."

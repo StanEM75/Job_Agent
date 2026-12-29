@@ -3,8 +3,8 @@ from datetime import date
 import httpx
 import pytest
 
-from tools.collectors.base import CollectorError, RateLimited, make_client
-from tools.collectors.france_travail import (
+from src.jobs_postings_collection.base import CollectorError, RateLimited, make_client
+from src.jobs_postings_collection.france_travail import (
     PAGE_SIZE,
     SCOPE,
     TokenProvider,
