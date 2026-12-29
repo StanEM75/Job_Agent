@@ -119,39 +119,45 @@ available in the standalone script. France-specific sources and defaults do
 not cover a Canadian job search yet. Each source retains its existing query
 limits, rate-limit handling and credential checks. Live APIs remain untested.
 
-## Deterministic technology scoring
+## Deterministic technology and general skills scoring
 
 Score a single-source or consolidated collector JSON report locally, without
 an LLM, CV or credentials:
 
 ```bash
-uv run python -m src.jobs_postings_scoring.score --input outputs/collectors/postings.json --output outputs/scoring/technology_scores.json
+uv run python -m src.jobs_postings_scoring.score --input outputs/collectors/postings.json --output outputs/scoring/scores.json
 ```
 
-The report is ranked by raw technology score (highest first, posting ID for
+The report is ranked by the combined raw score (highest first, posting ID for
 ties). It contains a separate record per posting:
 
 ```json
 {
   "max_technology_score": 73,
+  "max_skills_score": 63,
+  "max_total_score": 136,
   "scores": [
     {
       "id": "adzuna:123",
       "technology_score": 27,
-      "matched_technologies": {"dbt": 10, "Git": 7, "Snowflake": 10}
+      "matched_technologies": {"dbt": 10, "Git": 7, "Snowflake": 10},
+      "skills_score": 15,
+      "matched_skills": {"Data Modeling": 7, "Data Quality": 8},
+      "total_score": 42
     }
   ]
 }
 ```
 
-The weights are defined in `src/jobs_postings_scoring/score.py`. Each
-technology counts once, regardless of repeated mentions or recognized aliases.
-Technologies without a configured weight add zero points. If the normalized
-technology list is missing or empty, the scorer reuses the collector's title
-and description enrichment. The raw maximum is 73; this is a technology
-matching score, not the existing agent evaluation out of 100. The report
-stays local and separate from the original collector JSON and BigQuery
-posting table. No offer is excluded based on its technology score.
+The two weight dictionaries are defined in `src/jobs_postings_scoring/score.py`.
+Each technology and general skill counts once, regardless of repeated mentions
+or recognized aliases. Unweighted items (including ETL, which is distinct
+from ELT) add zero points. If a normalized list is missing or empty, the scorer
+reuses the collector's title and description enrichment. The raw maximum is
+73 technology points plus 63 skills points, for a combined score out of 136.
+No normalization or agent evaluation is applied. The report stays local and
+separate from the original collector JSON and BigQuery posting table.
+No offer is excluded based on its score.
 
 ## Optional BigQuery storage
 
@@ -319,7 +325,7 @@ existing ignored locations.
 app/                  Streamlit UI, pipeline (phases + decision points), backends (demo / live)
 src/
   jobs_postings_collection/  France Travail, Adzuna, RSS, career pages and JobSpy (off by default)
-  jobs_postings_scoring/     deterministic weighted technology ranking
+  jobs_postings_scoring/     deterministic weighted technology and skills ranking
 tools/
   privacy/           encrypted vault, anonymizer, PII checks and developer privacy checker
   search/            search criteria and deterministic scoring/selection
@@ -336,7 +342,7 @@ tests/
   search/            criteria and offer selection
   collectors/        source-specific collectors and collection CLI
   storage/           BigQuery preparation and mocked persistence
-  scoring/           deterministic technology scoring
+  scoring/           deterministic technology and skills scoring
   applications/      review gate and tracking
   agents/            specialist definitions and skill contracts
   app/               pipeline, backend and Streamlit integration

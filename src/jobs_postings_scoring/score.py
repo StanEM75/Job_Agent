@@ -1,4 +1,4 @@
-"""Score normalized job postings against a weighted technology vocabulary."""
+"""Score normalized job postings against weighted technology and general skill vocabularies."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from src.jobs_postings_collection.enrichment import TECHNOLOGIES, extract_metadata
+from src.jobs_postings_collection.enrichment import SKILLS, TECHNOLOGIES, extract_metadata
 
 
 TECHNOLOGY_WEIGHTS = {
@@ -34,39 +34,83 @@ TECHNOLOGY_WEIGHTS = {
 MAX_TECHNOLOGY_SCORE = sum(TECHNOLOGY_WEIGHTS.values())
 
 
-def score_technologies(posting: dict) -> dict:
-    """Return a raw score and its breakdown; each canonical label counts once."""
-    technologies = posting.get("technologies")
-    if technologies is not None and (
-        not isinstance(technologies, list)
-        or not all(isinstance(value, str) for value in technologies)
+SKILL_WEIGHTS = {
+    "Agentic AI": 2,
+    "CI/CD": 4,
+    "Data Engineering": 5,
+    "Data Governance": 2,
+    "Data Modeling": 7,
+    "Data Orchestration": 2,
+    "Data Quality": 8,
+    "Data Visualization": 7,
+    "Data Warehousing": 3,
+    "ELT": 8,
+    "FinOps": 10,
+    "Generative AI": 1,
+    "LLMs": 2,
+    "RAG": 1,
+    "Vector Search": 1,
+}
+MAX_SKILLS_SCORE = sum(SKILL_WEIGHTS.values())
+MAX_TOTAL_SCORE = MAX_TECHNOLOGY_SCORE + MAX_SKILLS_SCORE
+
+
+def _match_weights(
+    posting: dict, field: str, weights: dict[str, int], vocabulary: dict[str, str]
+) -> dict[str, int]:
+    values = posting.get(field)
+    if values is not None and (
+        not isinstance(values, list)
+        or not all(isinstance(value, str) for value in values)
     ):
-        raise ValueError("Expected a list of technology names or null.")
+        raise ValueError(f"Expected a list of {field} names or null.")
 
     # Older collector reports may lack enrichment. Reuse the same extractor,
     # rather than maintaining a second set of text-matching rules.
-    if not technologies:
+    if not values:
         title = posting.get("title") or ""
         description = posting.get("description") or ""
         if not isinstance(title, str) or not isinstance(description, str):
             raise ValueError("Invalid posting text.")
-        technologies = extract_metadata(title, description)["technologies"] or []
+        values = extract_metadata(title, description)[field] or []
 
-    normalized = {" ".join(value.casefold().split()) for value in technologies}
-    matched = {
+    normalized = {" ".join(value.casefold().split()) for value in values}
+    return {
         label: points
-        for label, points in TECHNOLOGY_WEIGHTS.items()
+        for label, points in weights.items()
         if any(value == label.casefold()
-               or re.fullmatch(TECHNOLOGIES[label], value) for value in normalized)
+               or re.fullmatch(vocabulary[label], value) for value in normalized)
     }
+
+
+def score_technologies(posting: dict) -> dict:
+    """Return a raw score and its breakdown; each canonical label counts once."""
+    matched = _match_weights(posting, "technologies", TECHNOLOGY_WEIGHTS, TECHNOLOGIES)
     return {
         "technology_score": sum(matched.values()),
         "matched_technologies": matched,
     }
 
 
+def score_skills(posting: dict) -> dict:
+    """Return a raw general skills score and its breakdown."""
+    matched = _match_weights(posting, "skills", SKILL_WEIGHTS, SKILLS)
+    return {"skills_score": sum(matched.values()), "matched_skills": matched}
+
+
+def score_posting(posting: dict) -> dict:
+    """Combine the two independent raw point totals without normalization."""
+    technologies = score_technologies(posting)
+    skills = score_skills(posting)
+    return {
+        **technologies,
+        **skills,
+        "total_score": technologies["technology_score"] + skills["skills_score"],
+    }
+
+
 def rank_postings(postings: list[dict]) -> dict:
-    """Rank the full batch by score, using the stable posting ID for ties."""
+    """Rank the full batch by combined score, using the stable posting ID for ties."""
     if not isinstance(postings, list):
         raise ValueError("Expected a list of normalized job postings.")
     scores = []
@@ -78,9 +122,14 @@ def rank_postings(postings: list[dict]) -> dict:
         if not isinstance(posting_id, str) or not posting_id.strip() or posting_id in seen:
             raise ValueError("Posting IDs must be nonempty and unique.")
         seen.add(posting_id)
-        scores.append({"id": posting_id, **score_technologies(posting)})
-    scores.sort(key=lambda result: (-result["technology_score"], result["id"]))
-    return {"max_technology_score": MAX_TECHNOLOGY_SCORE, "scores": scores}
+        scores.append({"id": posting_id, **score_posting(posting)})
+    scores.sort(key=lambda result: (-result["total_score"], result["id"]))
+    return {
+        "max_technology_score": MAX_TECHNOLOGY_SCORE,
+        "max_skills_score": MAX_SKILLS_SCORE,
+        "max_total_score": MAX_TOTAL_SCORE,
+        "scores": scores,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
