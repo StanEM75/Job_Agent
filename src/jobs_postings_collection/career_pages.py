@@ -14,7 +14,7 @@ import re
 
 import httpx
 
-from tools.collectors.base import Posting, clean_text, make_client, parse_date, safe_request
+from src.jobs_postings_collection.base import Posting, clean_text, make_client, parse_date, safe_request
 
 _JSONLD = re.compile(
     r"<script[^>]+type=[\"']application/ld\+json[\"'][^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL
@@ -104,6 +104,6 @@ def collect_career_pages(urls: list[str], client: httpx.Client | None = None) ->
 
 
 if __name__ == "__main__":
-    from tools.collectors.collect import main
+    from src.jobs_postings_collection.collect import main
 
     raise SystemExit(main(default_source="career_pages"))

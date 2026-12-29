@@ -22,7 +22,7 @@ import hashlib
 import time
 from typing import Callable
 
-from tools.collectors.base import CollectorError, Posting, RateLimited, Sleeper, clean_text, parse_date
+from src.jobs_postings_collection.base import CollectorError, Posting, RateLimited, Sleeper, clean_text, parse_date
 from tools.search.criteria import Criteria
 
 MAX_QUERIES = 3
@@ -98,6 +98,6 @@ def collect_jobspy(
 
 
 if __name__ == "__main__":
-    from tools.collectors.collect import main
+    from src.jobs_postings_collection.collect import main
 
     raise SystemExit(main(default_source="jobspy"))

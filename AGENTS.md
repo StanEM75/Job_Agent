@@ -40,7 +40,8 @@ Do not mix languages inside a file. No accented characters in source code except
 
 - Security guarantees (consent, vault access, deletion) are enforced in code, not in prompts.
 - Deterministic work (job collection, CSV tracking, score arithmetic, date logic) is code, not an LLM agent.
-- Place new tools in the relevant responsibility package under `tools/` (privacy, search, collectors, storage, applications, or legacy_anthropic).
+- Place new tools in the relevant responsibility package under `tools/` (privacy, search, storage, applications, or legacy_anthropic).
+- Keep deterministic job posting collection in `src/jobs_postings_collection/`, independent of agent tools and orchestration.
 - Every new module comes with tests in the matching responsibility package under `tests/`.
 - Use `tests.ROOT` for repository-relative test paths; shared test helpers belong beside the tests that use them.
 - Keep runtime instructions in `skills/*/SKILL.md` provider-neutral and consistent with the backend JSON contracts.

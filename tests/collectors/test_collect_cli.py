@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from tests.collectors.helpers import EXTRA, TODAY, adzuna_result, criteria, router
-from tools.collectors import collect
+from src.jobs_postings_collection import collect
 
 
 @pytest.fixture
@@ -151,7 +151,7 @@ def test_collector_module_exposes_json_cli(saved_criteria, module, source, tmp_p
         "FRANCE_TRAVAIL_CLIENT_SECRET", "ADZUNA_APP_ID", "ADZUNA_APP_KEY")}}
     output = tmp_path / "module-reports"
     result = subprocess.run(
-        [sys.executable, "-m", f"tools.collectors.{module}", "--criteria", str(saved_criteria),
+        [sys.executable, "-m", f"src.jobs_postings_collection.{module}", "--criteria", str(saved_criteria),
          "--output-dir", str(output)], cwd=ROOT, env=env, capture_output=True, text=True)
     assert result.returncode == 2  # credentials/URLs/opt-in intentionally absent
     report = json.loads(result.stdout)

@@ -242,8 +242,8 @@ def test_missing_critic_review_blocks_application(ready):
 
 
 def test_collection_report_preserved_before_scoring(ready):
-    from tools.collectors.base import Posting
-    from tools.collectors.collect import CollectionResult
+    from src.jobs_postings_collection.base import Posting
+    from src.jobs_postings_collection.collect import CollectionResult
 
     raw = DEMO_POSTINGS[0]
     posting = Posting(id=raw["id"], title=raw["title"], company=raw["company"],
@@ -258,7 +258,7 @@ def test_collection_report_preserved_before_scoring(ready):
 
 
 def test_empty_collection_does_not_call_agents(ready):
-    from tools.collectors.collect import CollectionResult
+    from src.jobs_postings_collection.collect import CollectionResult
 
     class NoCalls:
         def evaluate(self, *_a):

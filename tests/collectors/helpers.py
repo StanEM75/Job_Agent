@@ -4,7 +4,7 @@ from datetime import date
 
 import httpx
 
-from tools.collectors.base import make_client
+from src.jobs_postings_collection.base import make_client
 from tools.search.criteria import Criteria
 
 TODAY = date(2026, 12, 11)
