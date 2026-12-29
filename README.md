@@ -159,6 +159,32 @@ No normalization or agent evaluation is applied. The report stays local and
 separate from the original collector JSON and BigQuery posting table.
 No offer is excluded based on its score.
 
+### Incremental offer selection
+
+Select up to five new job postings with the highest combined score and archive
+all remaining new postings separately:
+
+```bash
+uv run python -m src.jobs_postings_scoring.select_offers --input outputs/collectors/postings.json --output-dir outputs/scoring
+```
+
+The selector reuses the scoring module directly, so a separate scoring CLI run
+is not required. It writes two cumulative JSON reports, `best_offers.json`
+and `other_offers.json`, with the complete original posting and both score
+breakdowns. Each has a top-level `postings` list. Previously archived IDs are
+skipped across both files, even if their source content changes; earlier
+classifications remain unchanged. The five-offer limit is per batch of unseen
+IDs, not a limit on the accumulated best archive. Ties use the stable posting
+ID, and a batch of fewer than five unseen postings goes entirely into the best
+archive. There is no minimum score threshold.
+
+The command prints JSON counts for new best, new other, skipped existing and
+cumulative archive sizes. Use one writer per archive directory. A temporary
+pending selection journal allows a later invocation to finish an interrupted
+two-file update without promoting previously rejected offers. Keep both
+archives together under the ignored `outputs/` directory. These reports
+are local selection results, not BigQuery ingestion inputs.
+
 ## Optional BigQuery storage
 
 Use a dedicated Google Cloud project with the BigQuery API enabled and an
